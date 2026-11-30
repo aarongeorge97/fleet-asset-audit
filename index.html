@@ -217,7 +217,25 @@
   .modal .bar { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; gap:8px; }
 
   /* Fleet audit: form review, photos, database step, location rows, phone form */
-  .charts { grid-template-columns:1.7fr 1fr 1fr; }
+  .charts { grid-template-columns:1fr 1fr; } .charts > .panel:first-child { grid-column:1 / -1; }
+  .ltw { overflow-x:auto; } .lt { width:100%; min-width:860px; border-collapse:collapse; font-size:13.5px; }
+  .lt th { text-align:left; font-size:11px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); font-weight:600; padding:4px 8px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  .lt td { padding:7px 8px; border-bottom:1px dashed var(--line); vertical-align:middle; } .lt .n { text-align:right; font-variant-numeric:tabular-nums; }
+  .lt tr.loc { cursor:pointer; } .lt tr.loc:hover td { background:var(--track); } .lt tr.loc.on td { background:var(--accent-soft); }
+  .lt .track { display:inline-flex; width:90px; vertical-align:middle; margin-right:8px; } .lt .amt { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .lt .none { color:var(--bad); font-weight:600; } .other { font-size:11px; color:var(--muted); margin-left:6px; }
+  .chain { display:flex; flex-wrap:wrap; gap:4px 6px; align-items:center; font-size:12px; color:var(--muted); margin:6px 0 2px; }
+  .chain span { border:1px solid var(--line); border-radius:6px; padding:1px 8px; background:#fbfaf6; } .chain span.on { background:var(--accent-soft); border-color:#bfe0cc; color:var(--accent); font-weight:600; } .chain i { font-style:normal; }
+  .fsec { grid-column:1 / -1; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; padding:10px 6px 3px; border-bottom:1px solid var(--line); }
+  .fr .mnote { display:block; font-weight:400; font-size:12.5px; color:var(--blue); }
+  .assign { font-size:13px; margin-top:8px; } .assign select { font:inherit; font-size:13px; padding:3px 6px; border:1px solid var(--warn-line); border-radius:7px; background:#fff; }
+  .qsec { margin:22px 0 -4px; font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); font-weight:700; border-bottom:1px solid var(--line); padding-bottom:4px; }
+  .nlink { border:0; background:none; padding:4px 0 0; color:var(--blue); font-size:13px; box-shadow:none !important; }
+  .model { display:flex; gap:8px; align-items:stretch; padding:4px 16px 12px; flex-wrap:wrap; }
+  .model .tbl { flex:1 1 170px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; background:#fbfaf6; font-size:13px; }
+  .model .tbl b { display:block; font-size:15px; } .model .tbl span { color:var(--muted); } .model ul { margin:6px 0 0; padding-left:16px; }
+  .model .arr { align-self:center; font-size:20px; color:var(--muted); }
+  .rels { padding:0 18px 16px; font-size:13.5px; overflow:auto; } .rels ul { margin:6px 0 0; padding-left:18px; }
   .pill.info { background:var(--blue-soft); color:var(--blue); }
   .case.st-info { border-left:5px solid #9db8ef; }
   .bar-row.loc { grid-template-columns:minmax(170px,1.1fr) 1fr 118px; cursor:pointer; border-radius:6px; padding:3px 6px; margin:2px -6px; }
@@ -257,7 +275,7 @@
   @media (max-width:760px) {
     .top { position:static; } .toolbar .lbl, .toolbar .ladder { display:none; } header h1 { flex:1 0 100%; }
     .panel h2 { flex-wrap:wrap; } .legend { white-space:normal; }
-    .bar-row.loc { grid-template-columns:1fr 124px; } .bar-row.loc > span:first-child { grid-column:1 / -1; white-space:normal; }
+    .model .arr { display:none; } .modal { max-height:92vh; overflow:auto; }
     .list { max-height:330px; } .d-title { font-size:19px; } .fr { grid-template-columns:120px 1fr; }
     .gate .btns button, .infobox .btns button { flex:1 1 100%; white-space:normal; }
     .phone { width:100vw; max-height:100dvh; height:100dvh; border-width:0; border-radius:0; }
@@ -280,6 +298,7 @@
     <div class="modes" id="modes" title="How much the agent may do on its own"></div>
     <span class="ladder" id="ladder"></span>
     <button id="btn-charts" class="small">Charts ▾</button>
+    <button id="btn-model" class="small">🗂 Data model</button>
     <button id="btn-spec" class="small">📋 Engineer handoff</button>
   </div>
 </div>
@@ -320,138 +339,143 @@
 const DATA = {
   labels: {
     title: "Fleet Asset Audit",
-    sub: "25,000 assets · 6,000 locations · one form per asset from each location manager · the team reviews before anything reaches the vehicle database",
-    subject: "Unit", person: "Location manager", approver: "Reviewer",
+    sub: "Acme Inc. · 2026 annual audit · 25,000 assets · 6,000 locations (PCs) · one form per asset from each PC manager · Fleet Solutions reviews it before it becomes an asset",
+    subject: "Unit", person: "PC manager", approver: "Reviewer",
     saved: "Vehicles in database", bars: "Forms received by location", trend: "% of locations with ≥1 form",
   },
   agentName: "Marty",
   ruleLine: "◆ Missing answer or photo → Marty sends it back to the manager · Complete or Dispose writes to the vehicle database → a reviewer confirms",
   impact: [
-    { metric:"Locations with ≥1 form", before:"0% (paper)", after:"41% · goal 50%" },
-    { metric:"Yosemite · LAPD · UMD", before:"unknown", after:"must reach 100%" },
+    { metric:"Locations with ≥1 form · day 19 of 30", before:"0% (paper)", after:"41% · goal 50%" },
+    { metric:"Yosemite · LADWP · UMD", before:"unknown", after:"must reach 100%" },
     { metric:"Wrong condition on a form", before:"found later", after:"caught before the database" },
   ],
   mode: "rules",
   simTag: " (simulated)",
   stages: ["Form received", "Marty checked", "Team review", "Decision", "In database"],
   types: ["Light vehicle", "Truck / van", "Heavy equipment"],
-  reviewers: ["Sam (Proaction)", "Renee (fleet team)"],
+  reviewers: ["Dana R.", "Chris L.", "Renee P."],   // the Fleet Solutions team: flat, anyone can take or reassign a form
   network: { locations: 6000, withForm: 2460 },
   dbCount: 1049,                    // vehicles already in the database before this queue
-  // One manager per location does all the work there. received = forms already in before this queue.
+  // Location = profit center (PC). One PC manager does all the work there. Numbers = forms already in before this queue.
+  // type: mandatory locations must reach 100%. interest = what the location wants or could give up (for later swaps).
   locations: [
-    { name:"Yosemite National Park", manager:"Kelly M.",   assets:212,  received:96,  must:true },
-    { name:"LAPD — Los Angeles",     manager:"Sgt. Ortiz", assets:1840, received:655, must:true },
-    { name:"University of Maryland", manager:"Priya S.",   assets:430,  received:301, must:true },
-    { name:"Denver North depot",     manager:"Marcus T.",  assets:38,   received:4 },
-    { name:"Savannah yard",          manager:"Dale R.",    assets:12,   received:1 },
+    { name:"Yosemite National Park",     manager:"Kelly M.",    must:true, assets:212,  received:96,  complete:71,  info:14, dispose:5,  interest:"wants 1 pickup · can give up 2 SUVs" },
+    { name:"LADWP — Los Angeles",        manager:"Rosa Ortiz",  must:true, assets:1840, received:655, complete:498, info:96, dispose:31, interest:"can give up 40+ older vans" },
+    { name:"University of Maryland",     manager:"Priya S.",    must:true, assets:430,  received:301, complete:262, info:22, dispose:9,  interest:"wants 3 delivery vans" },
+    { name:"Mercy Hospital — Denver",    manager:"Marcus T.",   assets:38, received:4, complete:3, info:1, dispose:0, interest:"can give up 1 new truck" },
+    { name:"Savannah Convention Center", manager:"Dale R.",     assets:12, received:1, complete:0, info:1, dispose:0, interest:"can give up 1 bucket truck" },
+    { name:"Ohio Stadium — Columbus",    manager:"Tom B.",      assets:26, received:0, complete:0, info:0, dispose:0, interest:"not known yet" },
   ],
   // The form every location manager fills in, once per asset. Edit this list to change the form AND the review screen.
   formQuestions: [
-    { id:"kind",   k:"Asset type", options:["Light vehicle", "Truck / van", "Heavy equipment"], req:true },
-    { id:"model",  k:"Year / make / model", ph:"2021 Ford Transit 350", req:true },
-    { id:"unit",   k:"Unit #", ph:"painted on the door or dash" },
-    { id:"vin",    k:"VIN", ph:"17 characters, driver door jamb", req:true },
-    { id:"plate",  k:"Plate", ph:"license plate" },
-    { id:"odo",    k:"Odometer / hours", ph:"71,300 mi", req:true },
-    { id:"runs",   k:"Does it run?", options:["Yes", "No", "Don't know"], req:true },
-    { id:"cond",   k:"Condition", options:["Good", "Fair", "Poor"], req:true, help:"Good = no warning lights, no damage, safe today · Fair = drives but needs work · Poor = not safe or doesn't run" },
-    { id:"wrong",  k:"What's wrong (if anything)", ph:"noises, lights, damage" },
-    { id:"repair", k:"Repair needed + rough cost", ph:"brakes, about $3,000" },
-    { id:"use",    k:"How often is it used?", options:["Daily", "Weekly", "Rarely", "Never"], req:true },
-    { id:"keys",   k:"Where are the keys?", options:["Lockbox", "Office", "In the vehicle", "Lost", "Don't know"], req:true },
-    { id:"inside", k:"Can you get inside?", options:["Yes", "No, locked"], req:true },
-    { id:"reg",    k:"Registration", options:["Photo attached", "Couldn't find it", "Couldn't get inside"], req:true, help:"Usually in the glovebox" },
-    { id:"owner",  k:"Who owns it?", options:["Company", "Financing partner", "Don't know"] },
-    { id:"bought", k:"When was it bought?", ph:"year is fine" },
-    { id:"need",   k:"Does this location still need it?", options:["Yes", "Could give it up", "Need another one"] },
+    { sec:"Vehicle", id:"kind",   k:"Asset type", options:["Light vehicle", "Truck / van", "Heavy equipment"], req:true },
+    { sec:"Vehicle", id:"model",  k:"Year / make / model", ph:"2021 Ford Transit 350", req:true },
+    { sec:"Vehicle", id:"unit",   k:"Unit #", ph:"painted on the door or dash" },
+    { sec:"Vehicle", id:"vin",    k:"VIN", ph:"17 characters, driver door jamb", req:true },
+    { sec:"Vehicle", id:"plate",  k:"Plate", ph:"license plate" },
+    { sec:"Vehicle", id:"bought", k:"When was it bought?", ph:"year is fine" },
+    { sec:"Registration & owner", id:"reg",   k:"Registration", options:["Photo attached", "Couldn't find it", "Couldn't get inside"], req:true, help:"Usually in the glovebox. It tells us who owns the vehicle." },
+    { sec:"Registration & owner", id:"owner", k:"Who owns it?", options:["Acme Inc.", "Financing partner", "Don't know"] },
+    { sec:"Condition", id:"runs",  k:"Does it run?", options:["Yes", "No", "Don't know"], req:true },
+    { sec:"Condition", id:"cond",  k:"Condition", options:["Good", "Fair", "Poor"], req:true, help:"Good = no warning lights, no damage, safe today · Fair = drives but needs work · Poor = not safe or doesn't run" },
+    { sec:"Condition", id:"wrong", k:"What's wrong (if anything)", ph:"noises, dents, anything only you would know" },
+    { sec:"Condition", id:"odo",   k:"Odometer / hours", ph:"71,300 mi", req:true },
+    { sec:"Maintenance", id:"service", k:"Last service or inspection", ph:"month and year, or don't know" },
+    { sec:"Maintenance", id:"lights",  k:"Warning lights on the dash?", options:["None", "Yes", "Can't check"] },
+    { sec:"Maintenance", id:"repair",  k:"Repair needed + rough cost", ph:"brakes, about $3,000" },
+    { sec:"Keys & access", id:"keys",   k:"Where are the keys?", options:["Lockbox", "Office", "In the vehicle", "Lost", "Don't know"], req:true },
+    { sec:"Keys & access", id:"inside", k:"Can you get inside?", options:["Yes", "No, locked"], req:true, help:"If nobody can get in, tell us. It saves a wasted site visit." },
+    { sec:"Use & moving", id:"use",   k:"How often is it used?", options:["Daily", "Weekly", "Rarely", "Never"], req:true },
+    { sec:"Use & moving", id:"moved", k:"Did it come from another location?", options:["No", "Yes", "Don't know"] },
+    { sec:"Use & moving", id:"need",  k:"Does this location still need it?", options:["Yes", "Could give it up", "Need another one"] },
   ],
   formPhotos: ["Front", "Rear", "Driver side", "Passenger side", "Odometer", "VIN plate", "Registration"],
   // What the phone form opens with (so the demo is one tap). Note the contradiction Marty should catch.
   formPrefill: { kind:"Truck / van", model:"2020 Toyota Tacoma", unit:"YO-0455", vin:"3TMCZ5AN8LM322019", plate:"8KJR204", odo:"48,200 mi", runs:"Yes", cond:"Good",
-    wrong:"check engine light on", repair:"", use:"Weekly", keys:"Lockbox", inside:"Yes", reg:"Photo attached", owner:"Company", bought:"2020", need:"Yes" },
+    wrong:"check engine light on", service:"May 2026", lights:"Yes", moved:"No", repair:"", use:"Weekly", keys:"Lockbox", inside:"Yes", reg:"Photo attached", owner:"Acme Inc.", bought:"2020", need:"Yes" },
   policy: (c) => c.result.action === "Info"
     ? { auto: true, rule: "Answers or photos missing or contradicting → Marty sends it back to the manager (nothing written to the database)" }
     : { auto: false, rule: `${c.result.action} writes to the vehicle database → a reviewer confirms`, approver: c.reviewer },
   remindAfter: 40,
-  trend: { values: [2, 5, 9, 14, 19, 26, 33, 41], goal: 50, from: "Week 1", to: "This week", unit: "%" },
+  trend: { values: [2, 5, 9, 14, 19, 26, 33, 41], goal: 50, from: "Week 1", to: "Day 19 of 30", unit: "%" },
   cases: [
-    { id:"F-3101", title:"2019 Ford F-250", location:"Yosemite National Park", type:"Truck / van", subject:"YO-0217", person:"Kelly M.", reviewer:"Sam (Proaction)", dueDays:6,
-      form:{ kind:"Truck / van", model:"2019 Ford F-250", unit:"YO-0217", vin:"1FT7W2B60KEE41187", plate:"7XPL913", odo:"61,880 mi", runs:"Yes", cond:"Good", wrong:"", repair:"Oil service due, about $600", use:"Daily", keys:"Lockbox", inside:"Yes", reg:"Photo attached", owner:"Company", bought:"Apr 2019", need:"Yes" },
+    { id:"F-3101", title:"2019 Ford F-250", location:"Yosemite National Park", type:"Truck / van", subject:"YO-0217", person:"Kelly M.", reviewer:"Dana R.", dueDays:6,
+      form:{ kind:"Truck / van", model:"2019 Ford F-250", unit:"YO-0217", vin:"1FT7W2B60KEE41187", plate:"7XPL913", odo:"61,880 mi", runs:"Yes", cond:"Good", wrong:"", repair:"Oil service due, about $600", use:"Daily", keys:"Lockbox", inside:"Yes", reg:"Photo attached", owner:"Acme Inc.", bought:"Apr 2019", need:"Yes", service:"Aug 2026", lights:"None", moved:"No" },
       flags:{},
       missing:[],
-      reg:{ plate:"7XPL913", vin:"1FT7W2B60KEE41187", owner:"Parkline Services Inc.", expires:"Mar 2027" },
+      reg:{ plate:"7XPL913", vin:"1FT7W2B60KEE41187", owner:"Acme Inc.", expires:"Mar 2027" },
       db:{ match:"FL-021744", changes:["Odometer 58,100 → 61,880 mi", "Keys location added: Lockbox", "7 photos added (2026)"] },
-      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and the mileage", "Registration photo is readable: plate + VIN match the form", "VIN found in the vehicle database: FL-021744"],
+      steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and the mileage", "Registration photo is readable: plate + VIN match the form", "VIN found in the vehicle database: FL-021744"],
       result:{ action:"Complete", label:"Complete — add to existing vehicle FL-021744", why:"Clean form. Every answer agrees with the photos and the registration." } },
-    { id:"F-3102", title:"2024 Chevy Tahoe", location:"Yosemite National Park", type:"Light vehicle", subject:"YO-0388", person:"Kelly M.", reviewer:"Renee (fleet team)", dueDays:6,
-      form:{ kind:"Light vehicle", model:"2024 Chevy Tahoe", unit:"YO-0388", vin:"1GNSKNKD4RR209347", plate:"9BTC551", odo:"2,140 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"Jan 2024", need:"Could give it up" },
+    { id:"F-3102", title:"2024 Chevy Tahoe", location:"Yosemite National Park", type:"Light vehicle", subject:"YO-0388", person:"Kelly M.", reviewer:"Renee P.", dueDays:6,
+      form:{ kind:"Light vehicle", model:"2024 Chevy Tahoe", unit:"YO-0388", vin:"1GNSKNKD4RR209347", plate:"9BTC551", odo:"2,140 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"Jan 2024", need:"Could give it up", service:"Jan 2026", lights:"None", moved:"No" },
       flags:{ use:["med", "2,140 mi in almost 3 years, and the manager says the location could give it up"] },
       missing:[],
       reg:{ plate:"9BTC551", vin:"1GNSKNKD4RR209347", owner:"Summit Fleet Finance (lienholder)", expires:"Jan 2027" },
       db:{ match:null },
-      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Registration shows Summit Fleet Finance as owner — matches 'Financing partner'", "VIN is not in the vehicle database yet", "Note for the team: barely used, location could give it up"],
+      steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Registration shows Summit Fleet Finance as owner — matches 'Financing partner'", "VIN is not in the vehicle database yet", "Note for the team: barely used, location could give it up"],
       result:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Good data, but this vehicle was never entered. Low use is flagged for the fleet-trim list." } },
-    { id:"F-3103", title:"2023 Ford Police Interceptor", location:"LAPD — Los Angeles", type:"Light vehicle", subject:"LA-4471", person:"Sgt. Ortiz", reviewer:"Sam (Proaction)", dueDays:2,
-      form:{ kind:"Light vehicle", model:"2023 Ford Police Interceptor Utility", unit:"LA-4471", vin:"1FM5K8AB1PGA77310", plate:"", odo:"", runs:"Don't know", cond:"Good", wrong:"", repair:"", use:"Daily", keys:"Don't know", inside:"No, locked", reg:"Couldn't get inside", owner:"Company", bought:"", need:"Yes" },
-      flags:{ odo:["med", "Required — left blank"], runs:["med", "Marked Good but 'Don't know' if it runs"], keys:["med", "Keys not located"], reg:["med", "No registration on file"] },
+    { id:"F-3103", title:"2022 Toyota Sequoia", location:"LADWP — Los Angeles", type:"Light vehicle", subject:"LA-4471", person:"Rosa Ortiz", reviewer:"Dana R.", dueDays:2,
+      form:{ kind:"Light vehicle", model:"2022 Toyota Sequoia SR5", unit:"LA-4471", vin:"7SVAAABA1NX077310", plate:"", odo:"", runs:"Don't know", cond:"Good", wrong:"", repair:"", use:"Daily", keys:"Don't know", inside:"No, locked", reg:"Couldn't get inside", owner:"Acme Inc.", bought:"", need:"Yes", service:"", lights:"Can't check", moved:"Don't know" },
+      flags:{ odo:["med", "Required — left blank"], runs:["med", "Marked Good but 'Don't know' if it runs"], keys:["med", "Keys not located"], reg:["med", "No registration on file"], inside:["med", "Nobody can get inside — a site visit would be wasted until the keys are found"] },
       missing:["Odometer", "Registration", "Passenger side"],
       db:{ match:"FL-018802", changes:["4 photos added (2026)"] },
-      steps:["Read 17 answers and 4 of 7 photos", "Odometer left blank; registration and 2 other photos missing", "Vehicle was locked: manager couldn't get inside", "VIN found in the vehicle database: FL-018802"],
-      result:{ action:"Info", label:"Needs more information — send back to Sgt. Ortiz", why:"Can't confirm mileage, registration or keys. Not enough to write to the database.",
+      steps:["Read 20 answers and 4 of 7 photos", "Odometer left blank; registration and 2 other photos missing", "Vehicle was locked: manager couldn't get inside", "VIN found in the vehicle database: FL-018802"],
+      result:{ action:"Info", label:"Needs more information — send back to Rosa Ortiz", why:"Can't confirm mileage, registration or keys. Not enough to write to the database.",
         ask:["Where are the keys kept?", "Photo of the registration", "Photo of the odometer"] },
       fix:{ odo:"38,900 mi", runs:"Yes", keys:"Lockbox", inside:"Yes", reg:"Photo attached", plate:"8RWD772" },
-      reg:{ plate:"8RWD772", vin:"1FM5K8AB1PGA77310", owner:"City fleet account", expires:"Dec 2026" },
-      resultAfter:{ action:"Complete", label:"Complete — add to existing vehicle FL-018802", why:"Manager found the keys in the watch commander's lockbox and photographed the registration. Form is now complete." } },
-    { id:"F-3104", title:"2016 Ford Explorer Interceptor", location:"LAPD — Los Angeles", type:"Light vehicle", subject:"LA-2208", person:"Sgt. Ortiz", reviewer:"Renee (fleet team)", dueDays:2,
-      form:{ kind:"Light vehicle", model:"2016 Ford Explorer Interceptor", unit:"LA-2208", vin:"1FM5K8AR8GGC11842", plate:"6MNV338", odo:"142,600 mi", runs:"Yes", cond:"Good", wrong:"transmission slipping", repair:"Transmission, quoted $4,100", use:"Rarely", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"2016", need:"Could give it up" },
+      reg:{ plate:"8RWD772", vin:"7SVAAABA1NX077310", owner:"Acme Inc.", expires:"Dec 2026" },
+      resultAfter:{ action:"Complete", label:"Complete — add to existing vehicle FL-018802", why:"Manager found the keys in the dispatch office lockbox and photographed the registration. Form is now complete." } },
+    { id:"F-3104", title:"2016 Ford Transit 250 van", location:"LADWP — Los Angeles", type:"Light vehicle", subject:"LA-2208", person:"Rosa Ortiz", reviewer:"Renee P.", dueDays:2,
+      form:{ kind:"Light vehicle", model:"2016 Ford Transit 250 van", unit:"LA-2208", vin:"1FTYR2CM8GKC11842", plate:"6MNV338", odo:"142,600 mi", runs:"Yes", cond:"Good", wrong:"transmission slipping", repair:"Transmission, quoted $4,100", use:"Rarely", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"2016", need:"Could give it up", service:"2024", lights:"Yes", moved:"Yes" },
       flags:{ cond:["low", "Marked Good, but: transmission slipping, 142,600 mi, front-end damage in the photo → looks Poor"], keys:["med", "Keys left in the vehicle, unlocked"] },
       missing:[], damage:"Front",
-      reg:{ plate:"6MNV338", vin:"1FM5K8AR8GGC11842", owner:"Pacific Fleet Finance (lienholder)", expires:"Feb 2027" },
+      reg:{ plate:"6MNV338", vin:"1FTYR2CM8GKC11842", owner:"Pacific Fleet Finance (lienholder)", expires:"Feb 2027" },
       db:{ match:"FL-008812", changes:["Condition Good → Poor (reviewer to confirm)", "Odometer 131,900 → 142,600 mi", "Status → Dispose"] },
-      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition says Good — but the notes say 'transmission slipping'", "Front photo shows bumper and hood damage", "10 years old, 142,600 mi, $4,100 repair quoted, location could give it up", "VIN found in the vehicle database: FL-008812"],
+      steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Condition says Good — but the notes say 'transmission slipping'", "Front photo shows bumper and hood damage; warning light is on", "10 years old, 142,600 mi, $4,100 repair quoted, location could give it up", "VIN found in the vehicle database: FL-008812"],
       result:{ action:"Dispose", label:"Dispose — add to FL-008812 and mark for disposal", why:"The form is complete but the condition is wrong: evidence says Poor, not Good. Old, expensive to fix, and the location doesn't need it." } },
-    { id:"F-3105", title:"2021 Ford Transit 350 shuttle", location:"University of Maryland", type:"Truck / van", subject:"UM-0612", person:"Priya S.", reviewer:"Sam (Proaction)", dueDays:4,
-      form:{ kind:"Truck / van", model:"2021 Ford Transit 350", unit:"UM-0612", vin:"1FBAX2C88MKB90215", plate:"4EK9102", odo:"71,300 mi", runs:"Yes", cond:"Good", wrong:"brakes grinding", repair:"Brakes, about $3,150", use:"Daily", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Company", bought:"2021", need:"Yes" },
+    { id:"F-3105", title:"2021 Ford Transit 350 shuttle", location:"University of Maryland", type:"Truck / van", subject:"UM-0612", person:"Priya S.", reviewer:"Dana R.", dueDays:4,
+      form:{ kind:"Truck / van", model:"2021 Ford Transit 350", unit:"UM-0612", vin:"1FBAX2C88MKB90215", plate:"4EK9102", odo:"71,300 mi", runs:"Yes", cond:"Good", wrong:"brakes grinding", repair:"Brakes, about $3,150", use:"Daily", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Acme Inc.", bought:"2021", need:"Yes", service:"Mar 2026", lights:"None", moved:"No" },
       flags:{ cond:["low", "Marked Good, but the form also says 'brakes grinding' and a $3,150 repair"], keys:["med", "Keys under the driver mat, unlocked"] },
       missing:[],
-      reg:{ plate:"4EK9102", vin:"1FBAX2C88MKB90215", owner:"Campus Fleet Services", expires:"Aug 2027" },
+      reg:{ plate:"4EK9102", vin:"1FBAX2C88MKB90215", owner:"Acme Inc.", expires:"Aug 2027" },
       db:{ match:"FL-014390", changes:["Condition Good → Fair", "Odometer 66,020 → 71,300 mi", "Repair noted: brakes, about $3,150"] },
-      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition says Good — but 'brakes grinding' and a $3,150 repair on the same form", "A daily shuttle with bad brakes: need to know if it is safe to drive", "VIN found in the vehicle database: FL-014390"],
+      steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Condition says Good — but 'brakes grinding' and a $3,150 repair on the same form", "A daily shuttle with bad brakes: need to know if it is safe to drive", "VIN found in the vehicle database: FL-014390"],
       result:{ action:"Info", label:"Needs more information — send back to Priya S.", why:"Condition contradicts the manager's own notes. Asking before a wrong 'Good' goes into the database.",
         ask:["You marked Good but wrote 'brakes grinding'. Is it Fair or Poor?", "Is it safe to drive today?"] },
       fix:{ cond:"Fair", wrong:"brakes grinding, still in service, shop booked" },
       resultAfter:{ action:"Complete", label:"Complete — add to existing vehicle FL-014390", why:"Manager corrected the condition to Fair and confirmed the shop is booked." } },
-    { id:"F-3106", title:"2022 John Deere Gator", location:"University of Maryland", type:"Heavy equipment", subject:"UM-0941", person:"Priya S.", reviewer:"Renee (fleet team)", dueDays:4,
-      form:{ kind:"Heavy equipment", model:"2022 John Deere Gator XUV835M", unit:"UM-0941", vin:"1M0835MAJNM041276", plate:"", odo:"860 hrs", runs:"Yes", cond:"Fair", wrong:"cracked windshield", repair:"Windshield, about $350", use:"Daily", keys:"Office", inside:"Yes", reg:"Couldn't find it", owner:"Company", bought:"2022", need:"Yes" },
+    { id:"F-3106", title:"2022 John Deere Gator", location:"University of Maryland", type:"Heavy equipment", subject:"UM-0941", person:"Priya S.", reviewer:"Renee P.", dueDays:4,
+      form:{ kind:"Heavy equipment", model:"2022 John Deere Gator XUV835M", unit:"UM-0941", vin:"1M0835MAJNM041276", plate:"", odo:"860 hrs", runs:"Yes", cond:"Fair", wrong:"cracked windshield", repair:"Windshield, about $350", use:"Daily", keys:"Office", inside:"Yes", reg:"Couldn't find it", owner:"Acme Inc.", bought:"2022", need:"Yes", service:"Don't know", lights:"None", moved:"No" },
       flags:{ reg:["med", "Off-road equipment: registration not required — OK to skip"], odo:["med", "Same VIN sent 6 days ago with 790 hrs — this form is newer"] },
       missing:["Registration"],
       db:{ match:"FL-022051", changes:["Second form for the same VIN: keep the newest (860 hrs)", "Condition Good → Fair", "Repair noted: windshield, about $350"] },
-      steps:["Read 17 answers and 6 of 7 photos", "No registration photo — not required for off-road equipment", "VIN found in the vehicle database: FL-022051", "Same VIN was already submitted 6 days ago (790 hrs, condition Good)", "This form is newer and has the cracked windshield in the photo"],
+      steps:["Read 20 answers and 6 of 7 photos", "No registration photo — not required for off-road equipment", "VIN found in the vehicle database: FL-022051", "Same VIN was already submitted 6 days ago (790 hrs, condition Good)", "This form is newer and has the cracked windshield in the photo"],
       result:{ action:"Complete", label:"Complete — add to existing vehicle FL-022051 (replaces last week's form)", why:"Duplicate of a form sent last week. This one is newer and the photos back it up, so it updates the same vehicle instead of creating a second one." } },
-    { id:"F-3107", title:"2025 Ram 2500", location:"Denver North depot", type:"Truck / van", subject:"DN-1150", person:"Marcus T.", reviewer:"Sam (Proaction)", dueDays:21,
-      form:{ kind:"Truck / van", model:"2025 Ram 2500 Tradesman", unit:"DN-1150", vin:"3C6UR5CJ7SG455031", plate:"DKT-4418", odo:"640 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"May 2025", need:"Could give it up" },
+    { id:"F-3107", title:"2025 Ram 2500", location:"Mercy Hospital — Denver", type:"Truck / van", subject:"DN-1150", person:"Marcus T.", reviewer:"Dana R.", dueDays:21,
+      form:{ kind:"Truck / van", model:"2025 Ram 2500 Tradesman", unit:"DN-1150", vin:"3C6UR5CJ7SG455031", plate:"DKT-4418", odo:"640 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"May 2025", need:"Could give it up", service:"Not yet (new)", lights:"None", moved:"No" },
       flags:{ use:["med", "640 mi since May 2025 — spare truck, location could give it up"] },
       missing:[],
       reg:{ plate:"DKT-4418", vin:"3C6UR5CJ7SG455031", owner:"Summit Fleet Finance (lienholder)", expires:"May 2027" },
       db:{ match:null },
-      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and 640 mi", "Registration matches the form; financed", "VIN is not in the vehicle database yet"],
+      steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and 640 mi", "Registration matches the form; financed", "VIN is not in the vehicle database yet"],
       result:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Clean form for a vehicle that was never entered. Flagged as a candidate to move: new and barely used." } },
-    { id:"F-3108", title:"2012 Ford F-450 bucket truck", location:"Savannah yard", type:"Heavy equipment", subject:"SV-0077", person:"Dale R.", reviewer:"Renee (fleet team)", dueDays:-3,
-      form:{ kind:"Heavy equipment", model:"2012 Ford F-450 bucket truck", unit:"SV-0077", vin:"1FDUF4GY5CED30418", plate:"", odo:"188,400 mi (last record)", runs:"No", cond:"Poor", wrong:"doesn't start, idle 14 months", repair:"Unknown", use:"Never", keys:"Lost", inside:"No, locked", reg:"Couldn't get inside", owner:"Company", bought:"2012", need:"Could give it up" },
-      flags:{ keys:["med", "Keys lost — can't get the paperwork out"], reg:["med", "Not reachable. Title is on file with the company (owned outright)"] },
+    { id:"F-3108", title:"2012 Ford F-450 bucket truck", location:"Savannah Convention Center", type:"Heavy equipment", subject:"SV-0077", person:"Dale R.", reviewer:"Renee P.", dueDays:-3,
+      form:{ kind:"Heavy equipment", model:"2012 Ford F-450 bucket truck", unit:"SV-0077", vin:"1FDUF4GY5CED30418", plate:"", odo:"188,400 mi (last record)", runs:"No", cond:"Poor", wrong:"doesn't start, idle 14 months", repair:"Unknown", use:"Never", keys:"Lost", inside:"No, locked", reg:"Couldn't get inside", owner:"Acme Inc.", bought:"2012", need:"Could give it up", service:"2023", lights:"Can't check", moved:"Yes" },
+      flags:{ keys:["med", "Keys lost — can't get the paperwork out"], reg:["med", "Not reachable. Title is on file with Acme Inc. (owned outright)"], inside:["med", "Nobody can get inside — a site visit would be wasted"] },
       missing:["Odometer", "Registration", "Passenger side", "Rear"],
       db:{ match:"FL-000377", changes:["Condition Fair → Poor", "Runs: No · keys lost", "Status → Dispose"] },
-      steps:["Read 17 answers and 3 of 7 photos", "4 photos missing — manager can't get inside, keys are lost", "Answers agree with each other: doesn't run, Poor, never used", "Owned outright → no financing partner to pay off", "VIN found in the vehicle database: FL-000377"],
+      steps:["Read 20 answers and 3 of 7 photos", "4 photos missing — manager can't get inside, keys are lost", "Answers agree with each other: doesn't run, Poor, never used", "Owned outright → no financing partner to pay off", "VIN found in the vehicle database: FL-000377"],
       result:{ action:"Dispose", label:"Dispose — add to FL-000377 and mark for disposal", why:"Photos are missing, but asking again won't help: keys are lost and it hasn't run in 14 months. The answers are consistent." } },
   ],
   newCase: () => null,              // not used: new items come from the location manager form
   deferred: [
-    "What happens after the decision: book the repair, move the vehicle, run the sale",
-    "Location-to-location marketplace (one location buys from another)",
-    "Annual photo re-audit reminder for every asset",
-    "Assign reviewers automatically by region and workload",
-    "Executive PDF report by region",
+    "After Dispose: sell to another location, sell direct to a third party, or send to auction",
+    "Swap or transfer vehicles between locations (uses 'still need it?' and each location's interest)",
+    "Yearly reminder to every PC manager: one form and new photos per asset, every year",
+    "Repair-shop quotes from the 'repair needed' answers",
+    "Older vs new: agree the age limits with PC managers, then flag vehicles outside them",
     "Bulk import of existing paper / Excel asset lists",
     "Offline form for locations with no signal (Yosemite backcountry)",
   ],
@@ -716,10 +740,12 @@ function renderDetail() {
   el.innerHTML = `<div class="${S.swap ? "swap" : ""}">
     <div class="k">${esc(c.id)} · ${esc(c.type)}</div>
     <div class="d-title">${esc(c.title)} <span class="pill ${c.status} ${pillCls(c)}">${pillText(c)}</span> ${dueTag(c)}</div>
+    ${chainHtml(c)}
     <div class="grid-kv">
       <div class="kv"><div class="k">Location</div><div class="v">${esc(c.location)}</div></div>
       <div class="kv"><div class="k">${esc(L.person)}</div><div class="v">${esc(c.person)}</div></div>
       <div class="kv"><div class="k">${esc(L.subject)}</div><div class="v">${esc(c.subject)}</div></div>
+      ${ageOf(c) ? `<div class="kv"><div class="k">Age</div><div class="v">${ageOf(c)}</div></div>` : ""}
       <div class="kv next ${c.status === "approval" ? "hot" : ""}"><div class="k">Who acts next</div><div class="v">${esc(nextActor(c))}</div></div>
     </div>
     ${clockHtml(c)}
@@ -730,6 +756,7 @@ function renderDetail() {
   </div>`;
   const ACT = { run:() => runAgent(c), approve:() => decide(c, true), approveNeeded:() => decide(c, true, true), reject:() => decide(c, false), nudge:() => nudge(c), quote:() => getSecondQuote(c),
     tInfo:() => triage(c, "Info", "person"), tComplete:() => triage(c, "Complete", "person"), tDispose:() => triage(c, "Dispose", "person"), resubmit:() => resubmit(c), review:() => { c.outcome = null; toApproval(c, "Reviewer chose to review it without waiting for the manager"); render(); } };
+  el.querySelector("[data-assign]")?.addEventListener("change", (e) => { c.reviewer = c.approver = e.target.value; log(e.target.value, `Took ${c.id} for review`); touch(c); render(); });
   el.querySelectorAll("[data-ph]").forEach((b) => b.onclick = () => openPhoto(c, +b.dataset.ph));
   el.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => ACT[b.dataset.act]());
   S.swap = false;
@@ -844,8 +871,12 @@ ${TIERS.length ? "Approval ladder by amount:\n" + TIERS.map((t) => `- ${tierText
 - AgentStep(item, text, at)${conf ? "\n- FieldRead(item, field, value, confidence: high | med | low)" : ""}${calls ? "\n- Call(item, counterparty, duration, transcript lines)" : ""}${ests ? "\n- Shop(name, approved?, contact, typical reply time)\n- Estimate(item, shop, total, received at) · EstimateLine(estimate, item, cost, flag: needed | recommended | questionable)" : ""}${clocks ? "\n- FollowUp(item, waiting on, promised by, nudges[], escalated at)" : ""}
 - Decision(item, action, rule applied, why) · Approval(decision, by, approved/rejected${ests ? "/needed-only" : ""}, at)
 - ${TIERS.length ? "ApprovalTier(customer, up to amount, role) + " : ""}PolicyRule(customer, type, threshold, mode) — config, not code
-- Location(name, manager, assets, forms received) · FormSubmission(location, answers[${Q.length}], photos[${(DATA.formPhotos || []).length}], flags)
-- Vehicle(VIN, unit, condition, odometer, keys, owner, status) — created or updated only on Complete / Dispose
+Four core objects: Form → FormSubmission → Workflow → Asset
+- Form(year, sections, questions[${Q.length}]: label / type / required, photo list[${(DATA.formPhotos || []).length}])
+- FormSubmission(form, location, answers, notes, photos, registration, sent by, sent at) — one per asset per year
+- Workflow(submission, type: audit review, state: checking | in review | needs more info | complete | dispose, assignee, agent flags) — created when a submission arrives
+- Asset(VIN, unit, make/model, age, condition, owner, location, status) — created by the workflow on Complete / Dispose, or linked when the VIN already exists
+- Location(name, type: mandatory | other, PC manager, assets expected, interest in vehicles) → many FormSubmissions
 - AuditEvent(everything above, append-only)
 
 ## Numbers the demo promises
@@ -882,12 +913,25 @@ const pillCls = (c) => c.status === "done" && c.outcome === "Dispose" ? "rejecte
 const locCount = (l) => l.received + DATA.cases.filter((c) => c.location === l.name).length;
 const hasTrail = (c) => !!(c.trail && c.trail.length);
 
+const ageOf = (c) => {
+  const y = +(String(c.form?.bought || "").match(/(19|20)\d\d/) || [])[0];
+  if (!y) return null;
+  const n = new Date().getFullYear() - y;
+  return `${n < 1 ? "under 1 yr" : n + (n === 1 ? " yr" : " yrs")} · ${n >= 8 ? "older" : n <= 2 ? "new" : "mid-life"}`;
+};
+// Form → Form submission → Workflow → Asset: the four core objects, shown on every item
+function chainHtml(c) {
+  const st = c.status === "done" ? OUT[c.outcome] : c.status === "info" ? "Needs more info" : c.status === "approval" ? "In review" : "Checking";
+  return `<div class="chain"><span>Form · 2026 annual audit</span><i>→</i><span>Submission ${esc(c.id)}</span><i>→</i><span>Workflow ${esc(c.id.replace("F-", "W-"))} · ${esc(st)}</span><i>→</i><span class="${c.dbId ? "on" : ""}">Asset ${c.dbId ? esc(c.dbId) : c.db?.match ? esc(c.db.match) + " · linked on Complete" : "· created on Complete"}</span></div>`;
+}
 function formHtml(c) {
   if (!c.form) return "";
   const show = hasTrail(c), n = Object.keys(c.flags || {}).length;
+  let sec = null;
   const rows = Q.map((q) => {
-    const f = show && c.flags && c.flags[q.id], v = c.form[q.id];
-    return `<div class="fr ${f ? f[0] : ""}"><span class="fk">${esc(q.k)}</span><span class="fv">${v ? esc(v) : "<i>left blank</i>"}${f ? `<span class="note">${f[0] === "low" ? "✗" : "!"} ${esc(f[1])}</span>` : ""}</span></div>`;
+    const f = show && c.flags && c.flags[q.id], v = c.form[q.id], note = c.form[q.id + "_note"];
+    const head = q.sec && q.sec !== sec ? `<div class="fsec">${esc(sec = q.sec)}</div>` : "";
+    return `${head}<div class="fr ${f ? f[0] : ""}"><span class="fk">${esc(q.k)}</span><span class="fv">${v ? esc(v) : q.req ? "<i>left blank</i>" : '<span class="k">—</span>'}${note ? `<span class="mnote">PC manager's note: ${esc(note)}</span>` : ""}${f ? `<span class="note">${f[0] === "low" ? "✗" : "!"} ${esc(f[1])}</span>` : ""}</span></div>`;
   }).join("");
   const head = !show ? "not checked yet" : n ? `<span class="warnt">${esc(AG)} flagged ${n}</span>` : `<span class="okt">${esc(AG)} found no problems</span>`;
   return `<div class="form-h"><b>Form from ${esc(c.person)}</b> · ${Q.length} answers · ${head}</div><div class="formt">${rows}</div>`;
@@ -934,6 +978,7 @@ function gateHtml(c) {
   const b = (act, key, text, extra = "") => `<button class="${sug === key ? "primary" : extra}" data-act="${act}">${esc(text)}${sug === key ? "<kbd>A</kbd>" : key === "Info" ? "<kbd>R</kbd>" : ""}</button>`;
   return `<div class="gate"><div class="gate-h">◆ ${esc(who(c))} reviews this form</div><div>${esc(c.rule)}</div>
     ${c.reminded ? `<div class="note">⏱ ${esc(AG)} reminded ${esc(who(c))} — still waiting</div>` : ""}
+    <div class="assign">Assigned to <select data-assign>${(DATA.reviewers || [who(c)]).map((r) => `<option ${r === who(c) ? "selected" : ""}>${esc(r)}</option>`).join("")}</select> · anyone on the team can take it or pass it on</div>
     <div class="k" style="margin-top:8px">${esc(AG)} suggests <b>${OUT[sug]}</b>. Send it to one of three:</div>
     <div class="btns">${b("tInfo", "Info", "↩ Needs more info")}${b("tComplete", "Complete", `✓ Complete · ${tgt}`)}${b("tDispose", "Dispose", `✕ Dispose · ${tgt}`, "danger")}</div></div>`;
 }
@@ -970,33 +1015,57 @@ function resubmit(c) {
   log(c.person, `Resubmitted ${c.id} with the missing answers${SIM}`); touch(c); render(); runAgent(c);
 }
 
-// Forms received by location (click a row to filter the queue)
-function buildLocations() {
-  $("#bars").innerHTML = (DATA.locations || []).map((l) => `<div class="bar-row loc" data-loc="${esc(l.name)}" title="Show only ${esc(l.name)}"><span>${esc(l.name)}${l.must ? '<b class="must">100% required</b>' : ""}</span>
-    <div class="track"><div class="seg ${l.must ? "open" : "done"}"></div></div><span class="amt"></span></div>`).join("") +
-    (DATA.network ? `<div class="net">Whole network: <b>${DATA.network.withForm.toLocaleString()}</b> of ${DATA.network.locations.toLocaleString()} locations have sent at least one form · <b>${Math.round(DATA.network.withForm / DATA.network.locations * 100)}%</b> (goal 50%)</div>` : "");
-  document.querySelectorAll(".bar-row.loc").forEach((el) => el.onclick = () => { S.loc = S.loc === el.dataset.loc ? null : el.dataset.loc; S.filter = "all"; render(); });
-}
+// Location table: type, PC manager, assets, forms received, verified, state of the forms, interest (click a row to filter the queue)
+const locStat = (l, k) => (l[k] || 0) + DATA.cases.filter((c) => c.location === l.name && (k === "info" ? c.status === "info" : c.status === "done" && c.outcome === (k === "complete" ? "Complete" : "Dispose"))).length;
+function buildLocations() { updateLocations(); }
 function updateLocations() {
-  (DATA.locations || []).forEach((l) => {
-    const row = document.querySelector(`.bar-row.loc[data-loc="${CSS.escape(l.name)}"]`), n = locCount(l), pct = Math.min(100, n / l.assets * 100);
-    row.classList.toggle("on", S.loc === l.name);
-    row.querySelector(".seg").style.width = pct + "%";
-    row.querySelector(".amt").textContent = `${n.toLocaleString()} / ${l.assets.toLocaleString()} · ${Math.round(pct)}%`;
-  });
-  $("#loc-clear").innerHTML = S.loc ? `Showing ${esc(S.loc)} · <a href="#" id="loc-x">show all</a>` : "forms received / assets · click a location";
+  const N = (n) => n.toLocaleString();
+  const rows = (DATA.locations || []).map((l) => {
+    const got = locCount(l), pct = Math.min(100, got / l.assets * 100), comp = locStat(l, "complete"), disp = locStat(l, "dispose");
+    return `<tr class="loc ${S.loc === l.name ? "on" : ""}" data-loc="${esc(l.name)}" title="Show only ${esc(l.name)} in the queue">
+      <td><b>${esc(l.name)}</b><span class="${l.must ? "must" : "other"}">${l.must ? "Mandatory · 100%" : "Other"}</span></td><td>${esc(l.manager)}</td><td class="n">${N(l.assets)}</td>
+      <td>${got ? `<div class="track"><div class="seg ${l.must && pct < 100 ? "open" : "done"}" style="width:${pct}%"></div></div><span class="amt">${N(got)} · ${Math.round(pct)}%</span>` : '<span class="none">Nothing sent yet</span>'}</td>
+      <td class="n">${N(comp + disp)}</td><td class="n">${N(locStat(l, "info"))}</td><td class="n">${N(comp)}</td><td class="n">${N(disp)}</td><td class="k">${esc(l.interest || "—")}</td></tr>`;
+  }).join("");
+  $("#bars").innerHTML = `<div class="ltw"><table class="lt"><thead><tr><th>Location (type)</th><th>PC manager</th><th class="n">Assets</th><th>Forms received</th><th class="n">Verified</th><th class="n">Needs info</th><th class="n">Complete</th><th class="n">Dispose</th><th>Vehicles: wants / can give up</th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    (DATA.network ? `<div class="net">Whole network: <b>${N(DATA.network.withForm)}</b> of ${N(DATA.network.locations)} locations have sent at least one form · <b>${Math.round(DATA.network.withForm / DATA.network.locations * 100)}%</b> · goal 50% in the first 30 days</div>` : "");
+  document.querySelectorAll("tr.loc").forEach((el) => el.onclick = () => { S.loc = S.loc === el.dataset.loc ? null : el.dataset.loc; S.filter = "all"; render(); });
+  $("#loc-clear").innerHTML = S.loc ? `Showing ${esc(S.loc)} · <a href="#" id="loc-x">show all</a>` : "click a location to filter the queue";
   if (S.loc) $("#loc-x").onclick = (e) => { e.preventDefault(); S.loc = null; render(); };
+}
+// The four core objects and how they connect (what the backend is built on)
+function openModel() {
+  const T = [
+    ["Form", "The question list", ["year (2026 annual audit)", "sections", "questions: label, type, required", "photo list"]],
+    ["Form submission", "One per asset, per year", ["location", "form (version)", "answers + notes", "photos + registration", "sent by PC manager, at"]],
+    ["Workflow", "Created when a form arrives", ["type: audit review", "state: checking → in review → needs more info | complete | dispose", "assigned to (team member)", `${AG}'s flags`]],
+    ["Asset", "Created by the workflow", ["VIN (the match key)", "unit #, make / model, age", "condition, owner", "location", "status: active | dispose"]],
+  ];
+  const bg = document.createElement("div");
+  bg.className = "modal-bg";
+  bg.innerHTML = `<div class="modal" style="width:min(980px,94vw)"><div class="bar"><b>🗂 Data model — four core objects</b><button data-x>Close</button></div>
+    <div class="model">${T.map(([n, s, f], i) => `${i ? '<div class="arr">→</div>' : ""}<div class="tbl"><b>${n}</b><span>${s}</span><ul>${f.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`).join("")}</div>
+    <div class="rels"><div><b>Location (PC)</b> name · type: mandatory | other · assets expected · PC manager · interest in vehicles</div><ul>
+      <li>Location 1 → many Form submissions (the PC manager reuses the same form for every asset)</li>
+      <li>Form 1 → many Form submissions</li>
+      <li>Form submission 1 → 1 Workflow, created the moment the form arrives</li>
+      <li>Workflow → Asset: Complete or Dispose creates the Asset, or links to the existing one when the VIN matches</li>
+      <li>Asset 1 → many Form submissions over the years (each year's photos become its history)</li>
+      <li>Later workflows hang off the same Asset: transfer between locations, disposal sale, repair</li></ul></div></div>`;
+  document.body.appendChild(bg);
+  bg.onclick = (e) => { if (e.target === bg || e.target.closest("[data-x]")) bg.remove(); };
 }
 
 // The form a location manager fills in on their phone, once per asset. Sending it drops a new item into the review queue.
 function buildFromForm(v, shots, loc) {
   const n = DATA.cases.length, flags = {}, ask = [], fix = {};
   Q.filter((q) => q.req && !v[q.id]).forEach((q) => { flags[q.id] = ["med", "Required — left blank"]; ask.push(q.k); fix[q.id] = q.options ? q.options[0] : "(answered)"; });
-  if (v.cond === "Good" && (v.wrong || v.runs === "No")) {
-    const said = v.wrong ? `'${v.wrong}'` : "it doesn't run";
+  if (v.cond === "Good" && (v.wrong || v.runs === "No" || v.lights === "Yes")) {
+    const said = v.wrong ? `'${v.wrong}'` : v.runs === "No" ? "it doesn't run" : "a warning light is on";
     flags.cond = ["low", `Marked Good, but the form also says ${said}`]; ask.push(`You marked Good but wrote ${said}. Is it Fair or Poor?`); fix.cond = "Fair";
   }
   if (v.reg && v.reg !== "Photo attached") { flags.reg = ["med", "No registration on file"]; fix.reg = "Photo attached"; }
+  if (v.inside === "No, locked") flags.inside = ["med", "Nobody can get inside — a site visit would be wasted until the keys are found"];
   const missing = (DATA.formPhotos || []).filter((t) => !shots.has(t));
   missing.forEach((t) => ask.push(`Photo: ${t}`));
   const action = ask.length ? "Info" : (v.runs === "No" || v.cond === "Poor") ? "Dispose" : "Complete";
@@ -1010,41 +1079,55 @@ function buildFromForm(v, shots, loc) {
           : { action, label:"Complete — create a new vehicle in the database", why:"Clean form. Every answer agrees with the photos." },
     resultAfter:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Manager fixed what was missing." } };
 }
-function openForm() {
+function openForm(standalone) {
   const bg = document.createElement("div");
   bg.className = "modal-bg";
-  let v = { ...(DATA.formPrefill || {}) }, shots = new Set(DATA.formPhotos || []), loc = DATA.locations[0], sent = 0;
+  let v = { ...(DATA.formPrefill || {}) }, shots = new Set(DATA.formPhotos || []), loc = DATA.locations[0], sent = 0, sec = null;
   const draw = () => {
-    bg.innerHTML = `<div class="phone"><div class="ph-top"><b>Asset audit form</b><button class="small" data-x>Close</button></div><div class="ph-body">
+    sec = null;
+    bg.innerHTML = `<div class="phone"><div class="ph-top"><b>Asset audit form · 2026</b><button class="small" data-x>${standalone ? "Dashboard" : "Close"}</button></div><div class="ph-body">
       <div class="k">One form per asset. About 3 minutes. Use it again for every asset at your location.${sent ? ` <b class="okt">${sent} sent today ✓</b>` : ""}</div>
-      <div class="q"><label>Your location</label><select data-loc>${DATA.locations.map((l) => `<option ${l === loc ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select><div class="k" data-mgr>Location manager: ${esc(loc.manager)}</div></div>
-      ${Q.map((q) => `<div class="q"><label>${esc(q.k)}${q.req ? " <i>*</i>" : ""}</label>${q.help ? `<div class="k">${esc(q.help)}</div>` : ""}${q.options
+      <div class="q"><label>Your location</label><select data-loc>${DATA.locations.map((l) => `<option ${l === loc ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select><div class="k" data-mgr>PC manager: ${esc(loc.manager)}</div></div>
+      ${Q.map((q) => `${q.sec && q.sec !== sec ? `<div class="qsec">${esc(sec = q.sec)}</div>` : ""}<div class="q"><label>${esc(q.k)}${q.req ? " <i>*</i>" : ""}</label>${q.help ? `<div class="k">${esc(q.help)}</div>` : ""}${q.options
         ? `<div class="opts">${q.options.map((o) => `<button type="button" class="${v[q.id] === o ? "on" : ""}" data-q="${q.id}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`
-        : `<input data-in="${q.id}" value="${esc(v[q.id] || "")}" placeholder="${esc(q.ph || "")}">`}</div>`).join("")}
-      <div class="q"><label>Photos <i>*</i></label><div class="k">Tap each one to take it (simulated camera). Needed every year.</div>
+        : `<input data-in="${q.id}" value="${esc(v[q.id] || "")}" placeholder="${esc(q.ph || "")}">`}<button type="button" class="nlink" data-note="${q.id}">+ add a note</button></div>`).join("")}
+      <div class="qsec">Photos</div>
+      <div class="q"><label>Photos of this asset <i>*</i></label><div class="k">Tap each one to take it (simulated camera). New photos every year.</div>
         <div class="opts">${(DATA.formPhotos || []).map((t) => `<button type="button" class="${shots.has(t) ? "on" : ""}" data-shot="${esc(t)}">📷 ${esc(t)}</button>`).join("")}</div></div>
       <button class="primary big" data-send style="width:100%;margin-top:6px">Send form</button>
       <button data-again style="width:100%;margin-top:8px">Send and add another asset</button></div></div>`;
   };
+  const thanks = (c) => {
+    bg.innerHTML = `<div class="phone"><div class="ph-top"><b>Asset audit form · 2026</b></div><div class="ph-body" style="text-align:center;padding-top:60px">
+      <div style="font-size:54px">✓</div><h2 style="margin:6px 0">Sent</h2>
+      <p>${esc(c.title)} · ${esc(loc.name)}</p><p class="k">Fleet Solutions will review it. If something is missing you'll get it back with the exact question.</p>
+      <button class="primary big" data-more style="width:100%;margin-top:18px">Add another asset</button>
+      <button data-x style="width:100%;margin-top:8px">See the review dashboard</button></div></div>`;
+  };
+  const reset = () => { v = { kind:v.kind }; shots = new Set(); draw(); bg.querySelector(".phone").scrollTop = 0; };
   const send = (again) => {
     const c = buildFromForm(v, shots, loc);
     DATA.cases.push(c); S.filter = "all"; S.loc = null;
     log(loc.manager, `Form received: ${c.id} · ${c.title} · ${loc.name}`);
     S.selected = null; select(c.id);
     setTimeout(() => runAgent(c), RM ? 0 : 700);
-    if (again) { sent++; v = { kind:v.kind }; shots = new Set(); draw(); bg.querySelector(".phone").scrollTop = 0; }
+    sent++;
+    if (again) reset();
+    else if (standalone) thanks(c);
     else { bg.remove(); toast(`Form received from ${loc.manager} — ${AG} is checking it`); }
   };
   bg.addEventListener("input", (e) => { const k = e.target.dataset.in; if (k) v[k] = e.target.value.trim(); });
-  bg.addEventListener("change", (e) => { if (e.target.matches("[data-loc]")) { loc = DATA.locations[e.target.selectedIndex]; bg.querySelector("[data-mgr]").textContent = "Location manager: " + loc.manager; } });
+  bg.addEventListener("change", (e) => { if (e.target.matches("[data-loc]")) { loc = DATA.locations[e.target.selectedIndex]; bg.querySelector("[data-mgr]").textContent = "PC manager: " + loc.manager; } });
   bg.addEventListener("click", (e) => {
     const t = e.target.closest("button");
-    if (e.target === bg || t?.matches("[data-x]")) return bg.remove();
+    if ((e.target === bg && !standalone) || t?.matches("[data-x]")) { bg.remove(); if (standalone) history.replaceState(null, "", location.pathname); return; }
     if (!t) return;
     if (t.dataset.q) { v[t.dataset.q] = t.dataset.o; t.parentNode.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === t)); }
     else if (t.dataset.shot) { shots.has(t.dataset.shot) ? shots.delete(t.dataset.shot) : shots.add(t.dataset.shot); t.classList.toggle("on"); }
+    else if (t.dataset.note) { const inp = document.createElement("input"); inp.dataset.in = t.dataset.note + "_note"; inp.placeholder = "Note for the review team"; inp.style.marginTop = "6px"; t.replaceWith(inp); inp.focus(); }
     else if (t.matches("[data-send]")) send(false);
     else if (t.matches("[data-again]")) send(true);
+    else if (t.matches("[data-more]")) reset();
   });
   draw();
   document.body.appendChild(bg);
@@ -1054,6 +1137,7 @@ function openForm() {
 const goNeeds = () => { S.filter = "approval"; const f = visible()[0]; render(); if (f) select(f.id); };
 $("#btn-all").onclick = () => DATA.cases.filter((c) => c.status === "new").sort(sorter).forEach((c, i) => setTimeout(() => runAgent(c), i * 400));
 $("#btn-spec").onclick = openSpec;
+$("#btn-model").onclick = openModel;
 $("#btn-needs").onclick = goNeeds;
 $("#btn-charts").onclick = () => { const hidden = $("#charts").classList.toggle("hide"); $("#btn-charts").textContent = hidden ? "Charts ▸" : "Charts ▾"; };
 $("#btn-new").onclick = openForm;
@@ -1079,6 +1163,8 @@ $("#deferred").innerHTML = DATA.deferred.map((d) => `<li>${esc(d)}</li>`).join("
 renderImpact(); renderModes(); buildCharts();
 S.selected = visible()[0]?.id;
 render();
+const formLink = () => { if (location.hash === "#form" && !document.querySelector(".phone")) openForm(true); };
+addEventListener("hashchange", formLink); formLink();
 log("System", "Demo loaded with sample data · refresh resets");
 // Follow-up clock: anything already past its promised reply time gets one automatic nudge shortly after load
 setTimeout(() => DATA.cases.filter((c) => hasClock(c) && overdue(c) && !c.nudges).forEach((c) => nudge(c, true)), 1500);
