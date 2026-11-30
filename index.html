@@ -1,0 +1,1087 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototype</title>
+<style>
+  :root {
+    --bg:#faf8f3; --card:#fff; --ink:#1c2430; --muted:#6b7280; --line:#e7e2d6; --track:#f1eee6;
+    --accent:#2f6f4f; --accent-soft:#e9f5ee; --blue:#1a4fb5; --blue-soft:#e8f0fe;
+    --warn:#a8650f; --warn-soft:#fff4dc; --warn-line:#f0d9a8; --amber:#e3b25c; --bad:#b42318; --bad-soft:#fdecea;
+    --ease:cubic-bezier(.2,.7,.2,1); --r:12px; --pad:22px;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif; }
+  button { font:inherit; padding:8px 14px; border-radius:9px; border:1px solid var(--line); background:var(--card); color:var(--ink); cursor:pointer; white-space:nowrap; transition:transform .12s var(--ease), background .2s, box-shadow .2s; }
+  button:hover:not(:disabled) { box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  button:active:not(:disabled) { transform:scale(.97); }
+  button.primary { background:var(--accent); color:#fff; border-color:var(--accent); }
+  button.danger { color:var(--bad); }
+  button.big { padding:11px 18px; font-weight:600; }
+  button.small { padding:4px 10px; font-size:13px; }
+  button:disabled { opacity:.45; cursor:default; }
+  kbd { font:11px ui-monospace,Menlo,monospace; padding:1px 5px; border-radius:4px; background:rgba(0,0,0,.08); margin-left:6px; }
+  button.primary kbd { background:rgba(255,255,255,.22); }
+
+  /* Top: one title row (never wraps) + one compact toolbar row */
+  .top { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); }
+  header { padding:12px var(--pad) 8px; display:flex; align-items:center; gap:12px; }
+  header h1 { font-size:18px; margin:0; white-space:nowrap; }
+  header .sub { color:var(--muted); font-size:13px; flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .needs-pill { background:var(--warn-soft); border-color:var(--amber); color:var(--warn); font-weight:700; }
+  .toolbar { padding:0 var(--pad) 10px; display:flex; align-items:center; gap:12px; font-size:13px; }
+  .toolbar .lbl { color:var(--muted); white-space:nowrap; }
+  .toolbar .ladder { flex:1; min-width:0; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .toolbar .ladder b { color:var(--ink); font-weight:600; }
+  .modes { display:inline-flex; border:1px solid var(--line); border-radius:9px; overflow:hidden; flex:none; }
+  .modes button { border:0; border-radius:0; padding:5px 11px; font-size:13px; }
+  .modes button.on { background:var(--ink); color:#fff; }
+
+  /* Impact strip (before → after) */
+  .impact { display:flex; gap:10px; flex-wrap:wrap; padding:12px var(--pad) 0; }
+  .imp { background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; display:flex; gap:8px; align-items:center; animation:slideIn .4s var(--ease) both; }
+  .imp .m, .imp .ar { color:var(--muted); } .imp .b { color:var(--bad); text-decoration:line-through; text-decoration-thickness:1px; }
+  .imp .a { color:var(--accent); font-weight:700; }
+
+  /* KPI tiles */
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; padding:12px var(--pad) 0; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:10px 14px; cursor:default; transition:border-color .2s; }
+  .kpi .k { font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.05em; }
+  .kpi .v { font-size:28px; line-height:1.2; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-.01em; }
+  .kpi.alert { border:2px solid var(--amber); background:var(--warn-soft); cursor:pointer; padding:9px 13px; }
+  .kpi.alert .k { color:var(--warn); font-weight:700; } .kpi.alert .k::after { content:" · click to review"; text-transform:none; letter-spacing:0; font-weight:500; }
+  .kpi.alert .v { color:var(--warn); }
+  .kpi.good .v { color:var(--accent); }
+  .kpi.bump { animation:bump .55s var(--ease); }
+  @keyframes bump { 35% { transform:translateY(-2px) scale(1.03); } }
+
+  /* Charts */
+  .charts { display:grid; grid-template-columns:1.2fr 1fr 1fr; gap:12px; padding:12px var(--pad) 0; }
+  .charts.hide { display:none; }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:14px; min-width:0; }
+  .panel h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 10px; display:flex; justify-content:space-between; gap:8px; }
+  .legend { font-weight:500; text-transform:none; letter-spacing:0; white-space:nowrap; }
+  .legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin:0 4px 0 10px; vertical-align:-1px; }
+  .bar-row { display:grid; grid-template-columns:110px 1fr 74px; align-items:center; gap:8px; margin:6px 0; font-size:13px; }
+  .bar-row > span:first-child { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .bar-row .amt { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .track { height:12px; background:var(--track); border-radius:6px; overflow:hidden; display:flex; }
+  .seg { height:100%; width:0; transition:width .7s var(--ease); }
+  .seg.done { background:var(--accent); } .seg.open { background:var(--amber); }
+  .cols { display:flex; align-items:flex-end; gap:10px; height:104px; }
+  .col { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; font-size:12px; }
+  .col .b { width:100%; border-radius:6px 6px 2px 2px; height:0; transition:height .7s var(--ease); min-height:3px; }
+  .col .n { font-weight:700; margin-bottom:3px; font-variant-numeric:tabular-nums; }
+  .col .l { color:var(--muted); margin-top:5px; white-space:nowrap; }
+  .trend svg { width:100%; height:84px; display:block; overflow:visible; }
+  .trend .line { fill:none; stroke:var(--bad); stroke-width:2.5; stroke-linejoin:round; vector-effect:non-scaling-stroke; }
+  .trend .area { fill:url(#tg); opacity:0; animation:fade .8s .5s var(--ease) forwards; }
+  .trend .goal { stroke:var(--accent); stroke-dasharray:4 4; stroke-width:1.5; vector-effect:non-scaling-stroke; }
+  .trend .draw { stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1.3s var(--ease) forwards; }
+  .trend .foot { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-top:4px; }
+  .trend .big { font-size:13px; } .trend .big b { color:var(--bad); }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  @keyframes fade { to { opacity:1; } }
+
+  /* Main: queue | detail | log */
+  .layout { display:grid; grid-template-columns:350px minmax(0,1fr) 290px; gap:12px; padding:12px var(--pad) 40px; align-items:start; }
+  .chips { display:flex; gap:5px; flex-wrap:wrap; margin-bottom:10px; }
+  .chip { padding:4px 10px; border-radius:999px; font-size:13px; border:1px solid var(--line); background:var(--card); }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .chip .c { opacity:.7; margin-left:4px; font-variant-numeric:tabular-nums; }
+  .chip.hot:not(.on) { border-color:var(--amber); background:var(--warn-soft); color:var(--warn); font-weight:700; }
+  .list { max-height:560px; overflow:auto; padding:2px; }
+  .case { padding:10px 12px; border:1px solid var(--line); border-radius:10px; margin-bottom:8px; cursor:pointer; background:var(--card); transition:border-color .15s, box-shadow .15s, transform .15s var(--ease); }
+  .case:hover { border-color:#cfc7b4; transform:translateX(2px); }
+  .case.st-approval { border-left:5px solid var(--amber); background:#fffaf0; }
+  .case.active { border-color:var(--accent); box-shadow:0 0 0 3px rgba(47,111,79,.14); }
+  .case.st-approval.active { border-left-color:var(--amber); }
+  .case .top { display:flex; justify-content:space-between; gap:8px; font-weight:600; }
+  .case .meta { color:var(--muted); font-size:13px; margin-top:3px; display:flex; gap:4px 8px; align-items:center; flex-wrap:wrap; }
+  .case.enter { animation:slideIn .38s var(--ease) both; }
+  .case.flash { animation:flash 1.1s var(--ease); }
+  @keyframes slideIn { from { opacity:0; transform:translateY(8px); } }
+  @keyframes flash { 0% { background:#fff1c2; } }
+  .pill { display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; padding:2px 9px; border-radius:999px; white-space:nowrap; background:#eef0f3; align-self:flex-start; }
+  .pill.working { background:var(--blue-soft); color:var(--blue); }
+  .pill.approval { background:var(--amber); color:#3d2a00; }
+  .pill.done { background:var(--accent-soft); color:var(--accent); }
+  .pill.rejected { background:var(--bad-soft); color:var(--bad); }
+  .due, .clock { font-size:12px; font-weight:600; padding:1px 7px; border-radius:6px; white-space:nowrap; }
+  .due.bad, .clock.bad { background:var(--bad-soft); color:var(--bad); } .due.warn, .clock.warn { background:var(--warn-soft); color:var(--warn); } .due.ok, .clock.ok { background:#f1f3f5; color:var(--muted); }
+  .type { font-size:12px; color:var(--muted); }
+  .spin { width:10px; height:10px; border:2px solid #c9d8f7; border-top-color:var(--blue); border-radius:50%; display:inline-block; animation:spin .8s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .hint { font-size:12px; color:var(--muted); margin-top:8px; text-align:center; }
+
+  /* Detail */
+  .swap { animation:swapIn .28s var(--ease); }
+  @keyframes swapIn { from { opacity:0; transform:translateX(10px); } }
+  .d-title { font-size:21px; font-weight:700; display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:2px 0 4px; }
+  .d-title .pill { align-self:center; }
+  .grid-kv { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px 18px; margin:12px 0 4px; }
+  .kv .k, .k { color:var(--muted); font-size:12px; }
+  .kv .v { font-weight:600; }
+  .kv .v i { font-weight:400; color:var(--muted); }
+  .kv.next.hot .v { color:var(--warn); }
+  .stepper { display:flex; gap:6px; list-style:none; padding:0; margin:16px 0; }
+  .stepper li { flex:1; font-size:12px; color:var(--muted); position:relative; padding-top:11px; display:flex; gap:5px; align-items:center; }
+  .stepper li::before { content:''; position:absolute; top:0; left:0; right:0; height:5px; border-radius:3px; background:#ece8dd; }
+  .stepper li.done::before { background:var(--accent); }
+  .stepper li.now::before { background:#b9c6de; }
+  .stepper.approval li.now::before { background:var(--amber); }
+  .stepper.working li.now::before { background:linear-gradient(90deg,var(--blue) 0%,#9db8ef 50%,var(--blue) 100%); background-size:200% 100%; animation:shimmer 1.2s linear infinite; }
+  .stepper li.done, .stepper li.now { color:var(--ink); font-weight:600; }
+  @keyframes shimmer { to { background-position:-200% 0; } }
+  .call { border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:10px; padding:12px 14px; margin-bottom:12px; animation:slideIn .35s var(--ease); }
+  .call.approval { border-left-color:var(--amber); }
+  .call .act { font-size:17px; font-weight:700; margin:2px 0; }
+  .call p { margin:4px 0; color:#3b4452; }
+  .call .rule { font-size:13px; color:var(--muted); }
+  .call .saves { display:inline-block; margin-top:6px; font-size:13px; font-weight:600; color:var(--accent); background:var(--accent-soft); padding:2px 8px; border-radius:6px; }
+  .gate { border:2px solid var(--amber); background:var(--warn-soft); border-radius:10px; padding:12px 14px; margin-bottom:12px; animation:pulse 1.6s var(--ease) 2; }
+  .gate-h { font-size:17px; font-weight:700; color:var(--warn); }
+  .gate .note { font-size:13px; color:var(--bad); font-weight:600; margin-top:6px; }
+  .gate .btns { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .tiers { display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; font-size:12.5px; }
+  .tier { border:1px solid var(--warn-line); background:rgba(255,255,255,.6); border-radius:999px; padding:2px 10px; color:var(--muted); }
+  .tier.on { background:var(--ink); border-color:var(--ink); color:#fff; font-weight:600; }
+  @keyframes pulse { 0%,100% { box-shadow:0 0 0 0 rgba(227,178,92,0); } 50% { box-shadow:0 0 0 7px rgba(227,178,92,.3); } }
+  .trail { list-style:none; padding:0; margin:6px 0 0; font-size:14px; }
+  .trail li { padding:5px 0; border-bottom:1px dashed var(--line); }
+  .trail li::before { content:'✓'; color:var(--accent); font-weight:700; margin-right:8px; }
+  .trail li.enter { animation:slideIn .3s var(--ease); }
+  .empty { color:var(--muted); padding:36px 0; text-align:center; }
+
+  /* Confidence chips + live call */
+  .conf { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 0; }
+  .cf { font-size:12.5px; border:1px solid var(--line); border-radius:8px; padding:3px 9px; display:flex; gap:6px; align-items:center; animation:slideIn .3s var(--ease) both; }
+  .cf .dot { width:8px; height:8px; border-radius:50%; }
+  .cf.high .dot { background:#2f9e5b; } .cf.med .dot { background:#e3b25c; } .cf.low .dot { background:#d9534f; }
+  .cf.med { background:var(--warn-soft); border-color:var(--warn-line); } .cf.low { background:var(--bad-soft); border-color:#f3c5c0; font-weight:600; }
+  .cf .kk { color:var(--muted); font-weight:400; }
+  .callbox { border:1px solid #cfdcf7; background:#f7f9ff; border-radius:10px; padding:10px 12px; margin:12px 0; animation:slideIn .3s var(--ease); }
+  .callbox .hd { display:flex; align-items:center; gap:8px; font-size:13px; font-weight:600; color:var(--blue); margin-bottom:6px; }
+  .callbox .hd .tm { margin-left:auto; font-variant-numeric:tabular-nums; color:var(--muted); font-weight:500; }
+  .wave { display:inline-flex; gap:2px; align-items:center; height:14px; }
+  .wave i { width:3px; height:4px; background:var(--blue); border-radius:2px; }
+  .callbox.live .wave i { animation:wave .9s ease-in-out infinite; }
+  .wave i:nth-child(2) { animation-delay:.12s; } .wave i:nth-child(3) { animation-delay:.24s; } .wave i:nth-child(4) { animation-delay:.36s; } .wave i:nth-child(5) { animation-delay:.48s; }
+  @keyframes wave { 50% { height:14px; } }
+  .tl { font-size:14px; padding:3px 0; display:grid; grid-template-columns:86px 1fr; gap:8px; }
+  .tl b { color:var(--muted); font-weight:600; } .tl.ag b { color:var(--blue); }
+  .tl.enter { animation:slideIn .3s var(--ease); }
+
+  /* Follow-up clock (waiting on a shop / vendor) */
+  .chase { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin:12px 0 0; font-size:14px; }
+  .chase.late { border-color:#f3c5c0; background:var(--bad-soft); }
+  .chase .meter { position:relative; height:8px; border-radius:4px; background:var(--track); margin:8px 0 6px; }
+  .chase .meter i { position:absolute; left:0; top:0; bottom:0; border-radius:4px; background:var(--amber); }
+  .chase.late .meter { background:#f6d5d1; } .chase.late .meter i { background:var(--bad); }
+  .chase .meter u { position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; background:var(--ink); }
+  .chase .row { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+
+  /* Estimate review */
+  .estimate { border:1px solid var(--line); border-radius:10px; margin-bottom:12px; overflow:hidden; animation:slideIn .35s var(--ease); }
+  .estimate .hd { display:flex; justify-content:space-between; gap:8px; padding:8px 12px; font-size:13px; color:var(--muted); background:#fbfaf6; border-bottom:1px solid var(--line); }
+  .estimate table { width:100%; border-collapse:collapse; font-size:14px; }
+  .estimate td { padding:6px 12px; border-bottom:1px dashed var(--line); }
+  .estimate td.c { text-align:right; font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; }
+  .estimate tr.recommended td { background:var(--warn-soft); } .estimate tr.questionable td { background:var(--bad-soft); }
+  .estimate tr.cut td { text-decoration:line-through; color:var(--muted); background:none; }
+  .estimate tr.total td { border-bottom:0; font-weight:700; }
+  .flag { font-size:12px; font-weight:600; padding:1px 8px; border-radius:999px; white-space:nowrap; }
+  .flag.needed { background:var(--accent-soft); color:var(--accent); } .flag.recommended { background:#fde9b8; color:var(--warn); } .flag.questionable { background:#f9cfca; color:var(--bad); }
+  .estimate .sq { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:8px 12px; font-size:13px; border-top:1px solid var(--line); background:var(--blue-soft); color:var(--blue); }
+
+  /* Log + deferred */
+  .log { font-size:13px; max-height:330px; overflow:auto; }
+  .le { padding:6px 0; border-bottom:1px dashed var(--line); display:grid; grid-template-columns:auto 1fr; gap:0 8px; }
+  .le .t { color:var(--muted); font-variant-numeric:tabular-nums; grid-row:span 2; }
+  .le .who { font-weight:600; } .le .who.agent { color:var(--blue); }
+  .le.ok .who { color:var(--accent); } .le.warn .who { color:var(--warn); } .le.bad .who { color:var(--bad); }
+  .le.enter { animation:slideIn .3s var(--ease); }
+  .deferred { margin:0; padding-left:18px; } .deferred li { color:var(--muted); font-size:13px; margin-bottom:4px; }
+
+  /* Toasts sit bottom-right, over the log column, never over the detail panel */
+  .toasts { position:fixed; right:16px; bottom:16px; width:286px; display:flex; flex-direction:column; gap:8px; z-index:20; }
+  .toast { background:var(--ink); color:#fff; font-size:14px; border-radius:10px; padding:9px 10px 9px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between; box-shadow:0 10px 30px rgba(0,0,0,.18); opacity:0; transform:translateY(14px); transition:opacity .25s var(--ease), transform .25s var(--ease); }
+  .toast.in { opacity:1; transform:none; }
+  .toast button { background:transparent; color:#ffd37a; border-color:rgba(255,255,255,.25); padding:4px 10px; }
+
+  /* Engineer handoff modal */
+  .modal-bg { position:fixed; inset:0; background:rgba(20,24,30,.38); display:flex; align-items:center; justify-content:center; z-index:30; animation:fade .2s forwards; opacity:0; }
+  .modal { background:var(--card); border-radius:14px; width:min(760px,92vw); max-height:82vh; display:flex; flex-direction:column; box-shadow:0 20px 60px rgba(0,0,0,.25); animation:swapIn .25s var(--ease); }
+  .modal pre { margin:0; padding:16px 18px; overflow:auto; font:12.5px/1.55 ui-monospace,Menlo,monospace; background:#fbfaf6; border-top:1px solid var(--line); border-bottom:1px solid var(--line); white-space:pre-wrap; }
+  .modal .bar { display:flex; justify-content:space-between; align-items:center; padding:12px 16px; gap:8px; }
+
+  /* Fleet audit: form review, photos, database step, location rows, phone form */
+  .charts { grid-template-columns:1.7fr 1fr 1fr; }
+  .pill.info { background:var(--blue-soft); color:var(--blue); }
+  .case.st-info { border-left:5px solid #9db8ef; }
+  .bar-row.loc { grid-template-columns:minmax(170px,1.1fr) 1fr 118px; cursor:pointer; border-radius:6px; padding:3px 6px; margin:2px -6px; }
+  .bar-row.loc:hover { background:var(--track); } .bar-row.loc.on { background:var(--accent-soft); }
+  .must { font-size:11px; font-weight:700; color:var(--warn); margin-left:6px; }
+  .net { font-size:13px; color:var(--muted); margin-top:8px; }
+  .legend a { color:var(--blue); }
+  .form-h { margin:16px 0 6px; font-size:14px; color:var(--muted); } .form-h b { color:var(--ink); }
+  .okt { color:var(--accent); font-weight:600; } .warnt { color:var(--warn); font-weight:600; }
+  .formt { display:grid; grid-template-columns:1fr 1fr; gap:0 20px; font-size:14px; }
+  .fr { display:grid; grid-template-columns:150px 1fr; gap:8px; padding:5px 6px; border-bottom:1px dashed var(--line); }
+  .fr .fk { color:var(--muted); } .fr .fv { font-weight:600; } .fr .fv i { font-weight:400; color:var(--bad); }
+  .fr.med { background:var(--warn-soft); } .fr.low { background:var(--bad-soft); }
+  .fr .note { display:block; font-weight:500; font-size:12.5px; color:var(--warn); } .fr.low .note { color:var(--bad); }
+  .photos { display:flex; gap:8px; flex-wrap:wrap; }
+  .ph { width:112px; padding:4px; border-radius:8px; display:flex; flex-direction:column; gap:3px; font-size:12px; color:var(--muted); white-space:normal; }
+  .ph svg { width:100%; display:block; border-radius:5px; } .ph.miss { color:var(--bad); font-weight:600; }
+  .bigshot { padding:0 16px; } .bigshot svg { width:100%; display:block; border:1px solid var(--line); border-radius:8px; }
+  .db { border:1px solid #cfdcf7; background:#f7f9ff; border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:14px; }
+  .db.new { border-color:#bfe0cc; background:var(--accent-soft); }
+  .db ul, .infobox ul { margin:6px 0 0; padding-left:20px; }
+  .infobox { border:1px solid #cfdcf7; border-left:4px solid var(--blue); background:#f7f9ff; border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:14px; }
+  .infobox .btns { display:flex; gap:8px; margin-top:10px; }
+  .phone { width:min(400px,94vw); max-height:88vh; overflow:auto; background:var(--bg); border:9px solid var(--ink); border-radius:34px; box-shadow:0 20px 60px rgba(0,0,0,.3); animation:swapIn .25s var(--ease); }
+  .ph-top { position:sticky; top:0; z-index:1; background:var(--card); border-bottom:1px solid var(--line); padding:12px 16px; display:flex; justify-content:space-between; align-items:center; font-size:17px; }
+  .ph-body { padding:12px 16px 20px; }
+  .q { margin:14px 0; } .q label { display:block; font-weight:600; margin-bottom:4px; } .q label i { color:var(--bad); font-style:normal; }
+  .q input, .q select { width:100%; font:inherit; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:9px; background:var(--card); color:var(--ink); }
+  .opts { display:flex; gap:6px; flex-wrap:wrap; margin-top:4px; } .opts button { padding:9px 13px; }
+  .opts button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  @media (max-width:900px) { .formt { grid-template-columns:1fr; } }
+
+  @media (max-width:1320px) { :root { --pad:16px; } }
+  @media (max-width:1200px) { .layout { grid-template-columns:320px minmax(0,1fr) 270px; } .toasts { width:266px; } }
+  @media (max-width:1100px) { .charts { grid-template-columns:1fr 1fr; } .layout { grid-template-columns:320px minmax(0,1fr); } .layout aside { grid-column:1 / -1; } .toolbar .ladder { visibility:hidden; } }
+  @media (max-width:760px) { header, .toolbar { flex-wrap:wrap; } header .sub { display:none; } .kpis { grid-template-columns:1fr 1fr; } .charts, .layout { grid-template-columns:1fr; } .hint { display:none; } }
+  @media (max-width:760px) {
+    .top { position:static; } .toolbar .lbl, .toolbar .ladder { display:none; } header h1 { flex:1 0 100%; }
+    .panel h2 { flex-wrap:wrap; } .legend { white-space:normal; }
+    .bar-row.loc { grid-template-columns:1fr 124px; } .bar-row.loc > span:first-child { grid-column:1 / -1; white-space:normal; }
+    .list { max-height:330px; } .d-title { font-size:19px; } .fr { grid-template-columns:120px 1fr; }
+    .gate .btns button, .infobox .btns button { flex:1 1 100%; white-space:normal; }
+    .phone { width:100vw; max-height:100dvh; height:100dvh; border-width:0; border-radius:0; }
+    .toasts { left:12px; right:12px; width:auto; }
+  }
+  @media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<div class="top">
+  <header>
+    <h1 id="app-title"></h1>
+    <span class="sub" id="app-sub"></span>
+    <button id="btn-needs" class="needs-pill" hidden></button>
+    <button id="btn-all">▶▶ Run on all new</button>
+    <button id="btn-new" class="primary">📱 Location manager form</button>
+  </header>
+  <div class="toolbar">
+    <span class="lbl">Autonomy</span>
+    <div class="modes" id="modes" title="How much the agent may do on its own"></div>
+    <span class="ladder" id="ladder"></span>
+    <button id="btn-charts" class="small">Charts ▾</button>
+    <button id="btn-spec" class="small">📋 Engineer handoff</button>
+  </div>
+</div>
+<section class="impact" id="impact"></section>
+
+<section class="kpis">
+  <div class="kpi" data-kpi="open"><div class="k">Forms received</div><div class="v">0</div></div>
+  <div class="kpi" data-kpi="needs"><div class="k">Needs you</div><div class="v">0</div></div>
+  <div class="kpi good" data-kpi="handled"><div class="k">Closed by agent</div><div class="v">$0</div></div>
+  <div class="kpi good" data-kpi="saved"><div class="k" id="kpi-saved-k"></div><div class="v">$0</div></div>
+</section>
+
+<section class="charts" id="charts">
+  <div class="panel"><h2><span id="bars-title">By type</span><span class="legend" id="loc-clear"></span></h2><div id="bars"></div></div>
+  <div class="panel"><h2><span>This queue by outcome</span></h2><div class="cols" id="cols"></div></div>
+  <div class="panel trend" id="trend-panel"><h2><span id="trend-title"></span></h2><div id="trend"></div></div>
+</section>
+
+<div class="layout">
+  <section class="panel">
+    <div class="chips" id="chips"></div>
+    <div class="list" id="case-list"></div>
+    <div class="hint">↑↓ move · Enter run · A accept Marty's suggestion · R needs more info</div>
+  </section>
+  <section class="panel" id="detail"></section>
+  <aside>
+    <div class="panel" style="margin-bottom:12px"><h2><span>Activity</span></h2><div class="log" id="log"></div></div>
+    <div class="panel"><h2><span>Deferred (not in v1)</span></h2><ul class="deferred" id="deferred"></ul></div>
+  </aside>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ===== SAMPLE DATA (change this block first) =====
+// Fleet asset audit: 25,000 assets · 6,000 locations.
+// ONE flow: location manager sends one form per asset → Marty checks the answers and photos →
+// ◆ team review: Needs more info | Complete | Dispose → Complete / Dispose creates the vehicle in the database (or adds to the existing one).
+const DATA = {
+  labels: {
+    title: "Fleet Asset Audit",
+    sub: "25,000 assets · 6,000 locations · one form per asset from each location manager · the team reviews before anything reaches the vehicle database",
+    subject: "Unit", person: "Location manager", approver: "Reviewer",
+    saved: "Vehicles in database", bars: "Forms received by location", trend: "% of locations with ≥1 form",
+  },
+  agentName: "Marty",
+  ruleLine: "◆ Missing answer or photo → Marty sends it back to the manager · Complete or Dispose writes to the vehicle database → a reviewer confirms",
+  impact: [
+    { metric:"Locations with ≥1 form", before:"0% (paper)", after:"41% · goal 50%" },
+    { metric:"Yosemite · LAPD · UMD", before:"unknown", after:"must reach 100%" },
+    { metric:"Wrong condition on a form", before:"found later", after:"caught before the database" },
+  ],
+  mode: "rules",
+  simTag: " (simulated)",
+  stages: ["Form received", "Marty checked", "Team review", "Decision", "In database"],
+  types: ["Light vehicle", "Truck / van", "Heavy equipment"],
+  reviewers: ["Sam (Proaction)", "Renee (fleet team)"],
+  network: { locations: 6000, withForm: 2460 },
+  dbCount: 1049,                    // vehicles already in the database before this queue
+  // One manager per location does all the work there. received = forms already in before this queue.
+  locations: [
+    { name:"Yosemite National Park", manager:"Kelly M.",   assets:212,  received:96,  must:true },
+    { name:"LAPD — Los Angeles",     manager:"Sgt. Ortiz", assets:1840, received:655, must:true },
+    { name:"University of Maryland", manager:"Priya S.",   assets:430,  received:301, must:true },
+    { name:"Denver North depot",     manager:"Marcus T.",  assets:38,   received:4 },
+    { name:"Savannah yard",          manager:"Dale R.",    assets:12,   received:1 },
+  ],
+  // The form every location manager fills in, once per asset. Edit this list to change the form AND the review screen.
+  formQuestions: [
+    { id:"kind",   k:"Asset type", options:["Light vehicle", "Truck / van", "Heavy equipment"], req:true },
+    { id:"model",  k:"Year / make / model", ph:"2021 Ford Transit 350", req:true },
+    { id:"unit",   k:"Unit #", ph:"painted on the door or dash" },
+    { id:"vin",    k:"VIN", ph:"17 characters, driver door jamb", req:true },
+    { id:"plate",  k:"Plate", ph:"license plate" },
+    { id:"odo",    k:"Odometer / hours", ph:"71,300 mi", req:true },
+    { id:"runs",   k:"Does it run?", options:["Yes", "No", "Don't know"], req:true },
+    { id:"cond",   k:"Condition", options:["Good", "Fair", "Poor"], req:true, help:"Good = no warning lights, no damage, safe today · Fair = drives but needs work · Poor = not safe or doesn't run" },
+    { id:"wrong",  k:"What's wrong (if anything)", ph:"noises, lights, damage" },
+    { id:"repair", k:"Repair needed + rough cost", ph:"brakes, about $3,000" },
+    { id:"use",    k:"How often is it used?", options:["Daily", "Weekly", "Rarely", "Never"], req:true },
+    { id:"keys",   k:"Where are the keys?", options:["Lockbox", "Office", "In the vehicle", "Lost", "Don't know"], req:true },
+    { id:"inside", k:"Can you get inside?", options:["Yes", "No, locked"], req:true },
+    { id:"reg",    k:"Registration", options:["Photo attached", "Couldn't find it", "Couldn't get inside"], req:true, help:"Usually in the glovebox" },
+    { id:"owner",  k:"Who owns it?", options:["Company", "Financing partner", "Don't know"] },
+    { id:"bought", k:"When was it bought?", ph:"year is fine" },
+    { id:"need",   k:"Does this location still need it?", options:["Yes", "Could give it up", "Need another one"] },
+  ],
+  formPhotos: ["Front", "Rear", "Driver side", "Passenger side", "Odometer", "VIN plate", "Registration"],
+  // What the phone form opens with (so the demo is one tap). Note the contradiction Marty should catch.
+  formPrefill: { kind:"Truck / van", model:"2020 Toyota Tacoma", unit:"YO-0455", vin:"3TMCZ5AN8LM322019", plate:"8KJR204", odo:"48,200 mi", runs:"Yes", cond:"Good",
+    wrong:"check engine light on", repair:"", use:"Weekly", keys:"Lockbox", inside:"Yes", reg:"Photo attached", owner:"Company", bought:"2020", need:"Yes" },
+  policy: (c) => c.result.action === "Info"
+    ? { auto: true, rule: "Answers or photos missing or contradicting → Marty sends it back to the manager (nothing written to the database)" }
+    : { auto: false, rule: `${c.result.action} writes to the vehicle database → a reviewer confirms`, approver: c.reviewer },
+  remindAfter: 40,
+  trend: { values: [2, 5, 9, 14, 19, 26, 33, 41], goal: 50, from: "Week 1", to: "This week", unit: "%" },
+  cases: [
+    { id:"F-3101", title:"2019 Ford F-250", location:"Yosemite National Park", type:"Truck / van", subject:"YO-0217", person:"Kelly M.", reviewer:"Sam (Proaction)", dueDays:6,
+      form:{ kind:"Truck / van", model:"2019 Ford F-250", unit:"YO-0217", vin:"1FT7W2B60KEE41187", plate:"7XPL913", odo:"61,880 mi", runs:"Yes", cond:"Good", wrong:"", repair:"Oil service due, about $600", use:"Daily", keys:"Lockbox", inside:"Yes", reg:"Photo attached", owner:"Company", bought:"Apr 2019", need:"Yes" },
+      flags:{},
+      missing:[],
+      reg:{ plate:"7XPL913", vin:"1FT7W2B60KEE41187", owner:"Parkline Services Inc.", expires:"Mar 2027" },
+      db:{ match:"FL-021744", changes:["Odometer 58,100 → 61,880 mi", "Keys location added: Lockbox", "7 photos added (2026)"] },
+      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and the mileage", "Registration photo is readable: plate + VIN match the form", "VIN found in the vehicle database: FL-021744"],
+      result:{ action:"Complete", label:"Complete — add to existing vehicle FL-021744", why:"Clean form. Every answer agrees with the photos and the registration." } },
+    { id:"F-3102", title:"2024 Chevy Tahoe", location:"Yosemite National Park", type:"Light vehicle", subject:"YO-0388", person:"Kelly M.", reviewer:"Renee (fleet team)", dueDays:6,
+      form:{ kind:"Light vehicle", model:"2024 Chevy Tahoe", unit:"YO-0388", vin:"1GNSKNKD4RR209347", plate:"9BTC551", odo:"2,140 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"Jan 2024", need:"Could give it up" },
+      flags:{ use:["med", "2,140 mi in almost 3 years, and the manager says the location could give it up"] },
+      missing:[],
+      reg:{ plate:"9BTC551", vin:"1GNSKNKD4RR209347", owner:"Summit Fleet Finance (lienholder)", expires:"Jan 2027" },
+      db:{ match:null },
+      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Registration shows Summit Fleet Finance as owner — matches 'Financing partner'", "VIN is not in the vehicle database yet", "Note for the team: barely used, location could give it up"],
+      result:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Good data, but this vehicle was never entered. Low use is flagged for the fleet-trim list." } },
+    { id:"F-3103", title:"2023 Ford Police Interceptor", location:"LAPD — Los Angeles", type:"Light vehicle", subject:"LA-4471", person:"Sgt. Ortiz", reviewer:"Sam (Proaction)", dueDays:2,
+      form:{ kind:"Light vehicle", model:"2023 Ford Police Interceptor Utility", unit:"LA-4471", vin:"1FM5K8AB1PGA77310", plate:"", odo:"", runs:"Don't know", cond:"Good", wrong:"", repair:"", use:"Daily", keys:"Don't know", inside:"No, locked", reg:"Couldn't get inside", owner:"Company", bought:"", need:"Yes" },
+      flags:{ odo:["med", "Required — left blank"], runs:["med", "Marked Good but 'Don't know' if it runs"], keys:["med", "Keys not located"], reg:["med", "No registration on file"] },
+      missing:["Odometer", "Registration", "Passenger side"],
+      db:{ match:"FL-018802", changes:["4 photos added (2026)"] },
+      steps:["Read 17 answers and 4 of 7 photos", "Odometer left blank; registration and 2 other photos missing", "Vehicle was locked: manager couldn't get inside", "VIN found in the vehicle database: FL-018802"],
+      result:{ action:"Info", label:"Needs more information — send back to Sgt. Ortiz", why:"Can't confirm mileage, registration or keys. Not enough to write to the database.",
+        ask:["Where are the keys kept?", "Photo of the registration", "Photo of the odometer"] },
+      fix:{ odo:"38,900 mi", runs:"Yes", keys:"Lockbox", inside:"Yes", reg:"Photo attached", plate:"8RWD772" },
+      reg:{ plate:"8RWD772", vin:"1FM5K8AB1PGA77310", owner:"City fleet account", expires:"Dec 2026" },
+      resultAfter:{ action:"Complete", label:"Complete — add to existing vehicle FL-018802", why:"Manager found the keys in the watch commander's lockbox and photographed the registration. Form is now complete." } },
+    { id:"F-3104", title:"2016 Ford Explorer Interceptor", location:"LAPD — Los Angeles", type:"Light vehicle", subject:"LA-2208", person:"Sgt. Ortiz", reviewer:"Renee (fleet team)", dueDays:2,
+      form:{ kind:"Light vehicle", model:"2016 Ford Explorer Interceptor", unit:"LA-2208", vin:"1FM5K8AR8GGC11842", plate:"6MNV338", odo:"142,600 mi", runs:"Yes", cond:"Good", wrong:"transmission slipping", repair:"Transmission, quoted $4,100", use:"Rarely", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"2016", need:"Could give it up" },
+      flags:{ cond:["low", "Marked Good, but: transmission slipping, 142,600 mi, front-end damage in the photo → looks Poor"], keys:["med", "Keys left in the vehicle, unlocked"] },
+      missing:[], damage:"Front",
+      reg:{ plate:"6MNV338", vin:"1FM5K8AR8GGC11842", owner:"Pacific Fleet Finance (lienholder)", expires:"Feb 2027" },
+      db:{ match:"FL-008812", changes:["Condition Good → Poor (reviewer to confirm)", "Odometer 131,900 → 142,600 mi", "Status → Dispose"] },
+      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition says Good — but the notes say 'transmission slipping'", "Front photo shows bumper and hood damage", "10 years old, 142,600 mi, $4,100 repair quoted, location could give it up", "VIN found in the vehicle database: FL-008812"],
+      result:{ action:"Dispose", label:"Dispose — add to FL-008812 and mark for disposal", why:"The form is complete but the condition is wrong: evidence says Poor, not Good. Old, expensive to fix, and the location doesn't need it." } },
+    { id:"F-3105", title:"2021 Ford Transit 350 shuttle", location:"University of Maryland", type:"Truck / van", subject:"UM-0612", person:"Priya S.", reviewer:"Sam (Proaction)", dueDays:4,
+      form:{ kind:"Truck / van", model:"2021 Ford Transit 350", unit:"UM-0612", vin:"1FBAX2C88MKB90215", plate:"4EK9102", odo:"71,300 mi", runs:"Yes", cond:"Good", wrong:"brakes grinding", repair:"Brakes, about $3,150", use:"Daily", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Company", bought:"2021", need:"Yes" },
+      flags:{ cond:["low", "Marked Good, but the form also says 'brakes grinding' and a $3,150 repair"], keys:["med", "Keys under the driver mat, unlocked"] },
+      missing:[],
+      reg:{ plate:"4EK9102", vin:"1FBAX2C88MKB90215", owner:"Campus Fleet Services", expires:"Aug 2027" },
+      db:{ match:"FL-014390", changes:["Condition Good → Fair", "Odometer 66,020 → 71,300 mi", "Repair noted: brakes, about $3,150"] },
+      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition says Good — but 'brakes grinding' and a $3,150 repair on the same form", "A daily shuttle with bad brakes: need to know if it is safe to drive", "VIN found in the vehicle database: FL-014390"],
+      result:{ action:"Info", label:"Needs more information — send back to Priya S.", why:"Condition contradicts the manager's own notes. Asking before a wrong 'Good' goes into the database.",
+        ask:["You marked Good but wrote 'brakes grinding'. Is it Fair or Poor?", "Is it safe to drive today?"] },
+      fix:{ cond:"Fair", wrong:"brakes grinding, still in service, shop booked" },
+      resultAfter:{ action:"Complete", label:"Complete — add to existing vehicle FL-014390", why:"Manager corrected the condition to Fair and confirmed the shop is booked." } },
+    { id:"F-3106", title:"2022 John Deere Gator", location:"University of Maryland", type:"Heavy equipment", subject:"UM-0941", person:"Priya S.", reviewer:"Renee (fleet team)", dueDays:4,
+      form:{ kind:"Heavy equipment", model:"2022 John Deere Gator XUV835M", unit:"UM-0941", vin:"1M0835MAJNM041276", plate:"", odo:"860 hrs", runs:"Yes", cond:"Fair", wrong:"cracked windshield", repair:"Windshield, about $350", use:"Daily", keys:"Office", inside:"Yes", reg:"Couldn't find it", owner:"Company", bought:"2022", need:"Yes" },
+      flags:{ reg:["med", "Off-road equipment: registration not required — OK to skip"], odo:["med", "Same VIN sent 6 days ago with 790 hrs — this form is newer"] },
+      missing:["Registration"],
+      db:{ match:"FL-022051", changes:["Second form for the same VIN: keep the newest (860 hrs)", "Condition Good → Fair", "Repair noted: windshield, about $350"] },
+      steps:["Read 17 answers and 6 of 7 photos", "No registration photo — not required for off-road equipment", "VIN found in the vehicle database: FL-022051", "Same VIN was already submitted 6 days ago (790 hrs, condition Good)", "This form is newer and has the cracked windshield in the photo"],
+      result:{ action:"Complete", label:"Complete — add to existing vehicle FL-022051 (replaces last week's form)", why:"Duplicate of a form sent last week. This one is newer and the photos back it up, so it updates the same vehicle instead of creating a second one." } },
+    { id:"F-3107", title:"2025 Ram 2500", location:"Denver North depot", type:"Truck / van", subject:"DN-1150", person:"Marcus T.", reviewer:"Sam (Proaction)", dueDays:21,
+      form:{ kind:"Truck / van", model:"2025 Ram 2500 Tradesman", unit:"DN-1150", vin:"3C6UR5CJ7SG455031", plate:"DKT-4418", odo:"640 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"May 2025", need:"Could give it up" },
+      flags:{ use:["med", "640 mi since May 2025 — spare truck, location could give it up"] },
+      missing:[],
+      reg:{ plate:"DKT-4418", vin:"3C6UR5CJ7SG455031", owner:"Summit Fleet Finance (lienholder)", expires:"May 2027" },
+      db:{ match:null },
+      steps:["Read 17 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and 640 mi", "Registration matches the form; financed", "VIN is not in the vehicle database yet"],
+      result:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Clean form for a vehicle that was never entered. Flagged as a candidate to move: new and barely used." } },
+    { id:"F-3108", title:"2012 Ford F-450 bucket truck", location:"Savannah yard", type:"Heavy equipment", subject:"SV-0077", person:"Dale R.", reviewer:"Renee (fleet team)", dueDays:-3,
+      form:{ kind:"Heavy equipment", model:"2012 Ford F-450 bucket truck", unit:"SV-0077", vin:"1FDUF4GY5CED30418", plate:"", odo:"188,400 mi (last record)", runs:"No", cond:"Poor", wrong:"doesn't start, idle 14 months", repair:"Unknown", use:"Never", keys:"Lost", inside:"No, locked", reg:"Couldn't get inside", owner:"Company", bought:"2012", need:"Could give it up" },
+      flags:{ keys:["med", "Keys lost — can't get the paperwork out"], reg:["med", "Not reachable. Title is on file with the company (owned outright)"] },
+      missing:["Odometer", "Registration", "Passenger side", "Rear"],
+      db:{ match:"FL-000377", changes:["Condition Fair → Poor", "Runs: No · keys lost", "Status → Dispose"] },
+      steps:["Read 17 answers and 3 of 7 photos", "4 photos missing — manager can't get inside, keys are lost", "Answers agree with each other: doesn't run, Poor, never used", "Owned outright → no financing partner to pay off", "VIN found in the vehicle database: FL-000377"],
+      result:{ action:"Dispose", label:"Dispose — add to FL-000377 and mark for disposal", why:"Photos are missing, but asking again won't help: keys are lost and it hasn't run in 14 months. The answers are consistent." } },
+  ],
+  newCase: () => null,              // not used: new items come from the location manager form
+  deferred: [
+    "What happens after the decision: book the repair, move the vehicle, run the sale",
+    "Location-to-location marketplace (one location buys from another)",
+    "Annual photo re-audit reminder for every asset",
+    "Assign reviewers automatically by region and workload",
+    "Executive PDF report by region",
+    "Bulk import of existing paper / Excel asset lists",
+    "Offline form for locations with no signal (Yosemite backcountry)",
+  ],
+};
+// ===== END SAMPLE DATA =====
+
+// ===== ENGINE (usually no need to touch) =====
+// Sections: helpers → approval ladder → follow-up clock → estimate → log/toast → KPIs/charts → render → agent run → spec → wiring
+const L = DATA.labels;
+const AG = DATA.agentName || "Agent";
+const SIM = DATA.simTag || "";
+const S = { selected:null, filter:"all", seen:new Set(), flash:new Set(), log:[], swap:true, mode:DATA.mode || "rules" };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (ch) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[ch]));
+const fmt = (n) => n == null ? "—" : "$" + Number(n).toLocaleString(undefined, { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = (ms) => new Promise((r) => setTimeout(r, RM ? 0 : ms));
+const ST = { new:"New", working:`${AG} working`, approval:"Needs you", info:"↩ Needs more info", done:"Done", rejected:"Rejected" };
+const RANK = { approval:0, working:1, new:2, info:3, done:4, rejected:5 };
+const LAST = DATA.stages.length - 1;
+const MODES = [["ask", "Ask me first"], ["rules", "Act within rules"], ["auto", "Autopilot"]];
+const isOpen = (c) => !["done", "rejected"].includes(c.status);
+const sum = (lines) => lines.reduce((s, l) => s + (l.cost || 0), 0);
+const estTotal = (c) => sum(c.estimate || []);
+const neededTotal = (c) => sum((c.estimate || []).filter((l) => !l.flag || l.flag === "needed"));
+const est = (c) => c.amount ?? c.result?.amount ?? estTotal(c);
+const sorter = (a, b) => RANK[a.status] - RANK[b.status] || a.dueDays - b.dueDays;
+const FILTERS = [["all","All"], ["approval","Needs you"], ["open","To check"], ["info","More info"], ["closed","In database"]];
+const inFilter = (c, f) => f === "all" || (f === "info" ? c.status === "info" : (f === "approval" ? c.status === "approval" : f === "open" ? ["new","working"].includes(c.status) : !isOpen(c)));
+const visible = () => DATA.cases.filter((c) => inFilter(c, S.filter) && (!S.loc || c.location === S.loc)).sort(sorter);
+const cur = () => DATA.cases.find((c) => c.id === S.selected);
+const touch = (c) => S.flash.add(c.id);
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
+const BUCKETS = [
+  { label:"To check", test:(c) => ["new", "working"].includes(c.status), color:"#9db8ef" },
+  { label:"Needs review", test:(c) => c.status === "approval", color:"#e3b25c" },
+  { label:"More info", test:(c) => c.status === "info", color:"#1a4fb5" },
+  { label:"Complete", test:(c) => c.status === "done" && c.outcome !== "Dispose", color:"#2f6f4f" },
+  { label:"Dispose", test:(c) => c.status === "done" && c.outcome === "Dispose", color:"#d9534f" },
+];
+DATA.cases.forEach((c) => { c.status = c.status || "new"; c.stage = 0; c.flags = c.flags || {}; });
+
+function dueTag(c) {
+  if (!isOpen(c)) return "";
+  const d = c.dueDays, cls = d < 0 ? "bad" : d <= 3 ? "warn" : "ok";
+  return `<span class="due ${cls}">${d < 0 ? `${-d}d overdue` : d === 0 ? "Due today" : `Due in ${d}d`}</span>`;
+}
+
+// --- Approval ladder (optional DATA.approvers). Without it, labels.approver approves everything the policy stops. ---
+const TIERS = (DATA.approvers || []).slice().sort((a, b) => a.upTo - b.upTo);
+const isAgentTier = (t) => [AG.toLowerCase(), "agent"].includes(String(t.who).toLowerCase());
+const HUMAN_TIERS = TIERS.filter((t) => !isAgentTier(t));
+const tierFor = (amount) => TIERS.find((t) => amount <= t.upTo) || TIERS[TIERS.length - 1];
+const tierText = (t) => t.upTo === Infinity ? `${t.who} above ${fmt(TIERS[TIERS.indexOf(t) - 1]?.upTo ?? 0)}` : `${t.who} up to ${fmt(t.upTo)}`;
+// Who must approve this item if the agent may not act alone
+function approverFor(c) {
+  if (!TIERS.length) return L.approver;
+  const t = tierFor(est(c));
+  return isAgentTier(t) ? (HUMAN_TIERS[0]?.who || L.approver) : t.who;
+}
+const who = (c) => c.approver || approverFor(c);
+function tierPolicy(c) {
+  const t = tierFor(est(c)), below = TIERS[TIERS.indexOf(t) - 1];
+  if (isAgentTier(t)) return { auto:true, rule:`${fmt(est(c))} is within ${AG}'s ${fmt(t.upTo)} limit → ${AG} acts` };
+  return { auto:false, rule: below ? `${fmt(est(c))} is over ${fmt(below.upTo)} → ${t.who} approves` : `Up to ${fmt(t.upTo)} → ${t.who} approves` };
+}
+const nextActor = (c) => ({ new:AG, working:AG, approval:who(c), info:c.person, done:"—", rejected:"—" })[c.status];
+
+// --- Follow-up clock (optional per item: waitingOn, sla hours, waited hours) ---
+const age = (h) => h < 48 ? `${Math.round(h)}h` : `${Math.round(h / 24)}d`;
+const hasClock = (c) => c.sla != null && c.waitingOn && !c.answered && ["new", "working"].includes(c.status);
+const overdue = (c) => (c.waited || 0) > c.sla;
+function nudge(c, auto) {
+  c.nudges = (c.nudges || 0) + 1; touch(c);
+  log(AG, `${auto ? "Follow-up clock: " : ""}${c.waitingOn} promised ${c.waitingFor || "a reply"} within ${c.sla}h, waiting ${age(c.waited || 0)} → nudged${c.nudges > 1 ? ` again (${c.nudges}×)` : ""} on ${c.id}${SIM}`, "warn");
+  render();
+}
+// Small badge for the queue row and the detail title
+function clockTag(c) {
+  if (c.status === "info") return `<span class="clock ok">↩ waiting on ${esc(c.person)}</span>`;
+  if (c.status === "approval") return `<span class="clock ${c.reminded ? "bad" : "warn"}">⏱ ${c.reminded ? "reminded" : "waiting on"} ${esc(who(c))}</span>`;
+  if (!hasClock(c)) return "";
+  return `<span class="clock ${overdue(c) ? "bad" : "ok"}">⏱ waiting ${age(c.waited || 0)} on ${esc(c.waitingOn)}${c.nudges ? ` · nudged ${c.nudges}×` : ""}</span>`;
+}
+// Every path into "Needs you" goes through here (names the approver, starts the reminder clock)
+function toApproval(c, rule) {
+  c.status = "approval"; c.stage = 3; c.by = null; c.reminded = false; c.trimmed = false;
+  c.amount = c.result.amount ?? estTotal(c);
+  if (rule) c.rule = rule;
+  c.approver = c.approver || approverFor(c);
+  touch(c);
+  clearTimeout(c.remindTimer);
+  if (DATA.remindAfter) c.remindTimer = setTimeout(() => {
+    if (c.status !== "approval") return;
+    c.reminded = true; touch(c);
+    log(AG, `Reminded ${who(c)}: ${c.id} has been waiting for an OK${SIM}`, "warn"); render();
+  }, DATA.remindAfter * 1000);
+}
+
+function log(who, msg, kind = "") { S.log.unshift({ t:new Date(), who, msg, kind }); renderLog(); }
+function renderLog() {
+  $("#log").innerHTML = S.log.slice(0, 80).map((e, i) => `<div class="le ${e.kind} ${i === 0 ? "enter" : ""}">
+    <span class="t">${e.t.toLocaleTimeString([], { hour:"2-digit", minute:"2-digit", second:"2-digit" })}</span>
+    <span class="who ${e.who === AG ? "agent" : ""}">${esc(e.who)}</span><span>${esc(e.msg)}</span></div>`).join("");
+}
+
+function toast(msg, o = {}) {
+  const box = $("#toasts"), el = document.createElement("div");
+  el.className = "toast";
+  el.innerHTML = `<span>${esc(msg)}</span>${o.undo ? '<button data-t="undo">Undo</button>' : ""}${o.view ? '<button data-t="view">View</button>' : ""}`;
+  while (box.children.length >= 3) box.firstChild.remove();   // never stack higher than 3
+  box.appendChild(el);
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("in")));
+  const close = () => { el.classList.remove("in"); setTimeout(() => el.remove(), 300); };
+  const t = setTimeout(close, o.ms || (o.undo ? 5000 : 3500));
+  el.querySelectorAll("button").forEach((b) => b.onclick = () => { clearTimeout(t); (b.dataset.t === "undo" ? o.undo : o.view)(); close(); });
+}
+
+const prev = {};
+function setKpi(key, val, money) {
+  const tile = document.querySelector(`[data-kpi="${key}"]`), el = tile.querySelector(".v");
+  const show = (v) => el.textContent = money ? fmt(v) : Number(v).toLocaleString();
+  const from = prev[key] ?? 0; prev[key] = val;
+  if (RM || from === val) { show(val); return; }
+  tile.classList.remove("bump"); void tile.offsetWidth; tile.classList.add("bump");
+  const t0 = performance.now();
+  const step = (now) => { if (prev[key] !== val) return; const p = Math.min(1, (now - t0) / 650); show(p < 1 ? Math.round(from + (val - from) * (1 - Math.pow(1 - p, 3))) : val); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function updateKpis() {
+  const cs = DATA.cases;
+  setKpi("open", (DATA.locations || []).reduce((n, l) => n + l.received, 0) + cs.length);
+  const needs = cs.filter((c) => c.status === "approval").length;
+  setKpi("needs", needs);
+  document.querySelector('[data-kpi="needs"]').classList.toggle("alert", needs > 0);
+  $("#btn-needs").hidden = !needs;
+  $("#btn-needs").textContent = `◆ ${needs} need${needs === 1 ? "s" : ""} you`;
+  document.title = (needs ? `(${needs}) ` : "") + L.title;
+  setKpi("handled", cs.filter((c) => c.status === "info").length);
+  setKpi("saved", (DATA.dbCount || 0) + cs.filter((c) => c.status === "done").length);
+}
+
+function buildCharts() {
+  $("#bars-title").textContent = L.bars || "By type";
+  buildLocations();
+  $("#cols").innerHTML = BUCKETS.map((b) => `<div class="col"><span class="n">0</span><div class="b" style="background:${b.color}"></div><span class="l">${b.label}</span></div>`).join("");
+  const T = DATA.trend;
+  if (!T) { $("#trend-panel").remove(); $(".charts").style.gridTemplateColumns = "1.2fr 1fr"; return; }
+  $("#trend-title").textContent = L.trend || "Trend";
+  const v = T.values, W = 300, H = 90, max = Math.max(...v, T.goal || 0) * 1.15;
+  const x = (i) => (i * W / (v.length - 1)).toFixed(1), y = (n) => (H - n / max * H).toFixed(1);
+  const pts = v.map((n, i) => `${x(i)},${y(n)}`).join(" L");
+  const gy = T.goal != null ? y(T.goal) : null;
+  const u = (n) => T.unit === "$" ? fmt(n) : n + (T.unit || "");
+  $("#trend").innerHTML = `<div class="big">Now <b>${u(v[v.length - 1])}</b>${T.goal != null ? ` · goal ${u(T.goal)}` : ""}</div>
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="${esc(L.trend)}">
+      <defs><linearGradient id="tg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#b42318" stop-opacity=".22"/><stop offset="1" stop-color="#b42318" stop-opacity="0"/></linearGradient></defs>
+      <path class="area" d="M${pts} L${W},${H} L0,${H} Z"/>
+      ${gy != null ? `<line class="goal" x1="0" x2="${W}" y1="${gy}" y2="${gy}"/>` : ""}
+      <path class="line draw" pathLength="1" d="M${pts}"/>
+    </svg><div class="foot"><span>${esc(T.from)}</span><span>${esc(T.to)}</span></div>`;
+}
+function updateCharts() {
+  updateLocations();
+  const counts = BUCKETS.map((b) => DATA.cases.filter((c) => b.test(c)).length);
+  const cmax = Math.max(1, ...counts);
+  document.querySelectorAll("#cols .col").forEach((el, i) => {
+    el.querySelector(".n").textContent = counts[i];
+    el.querySelector(".b").style.height = (counts[i] / cmax * 74) + "%";
+  });
+}
+
+function renderImpact() {
+  const I = DATA.impact || [];
+  $("#impact").innerHTML = I.map((m, i) => `<div class="imp" style="animation-delay:${i * 90}ms"><span class="m">${esc(m.metric)}</span>
+    <span class="b">${esc(m.before)}</span><span class="ar">→</span><span class="a">${esc(m.after)}</span></div>`).join("");
+  if (!I.length) $("#impact").remove();
+}
+function renderModes() {
+  $("#modes").innerHTML = MODES.map(([k, t]) => `<button class="${S.mode === k ? "on" : ""}" data-m="${k}">${t}</button>`).join("");
+  document.querySelectorAll("#modes button").forEach((b) => b.onclick = () => {
+    S.mode = b.dataset.m; renderModes();
+    log(L.approver, `Autonomy set to "${MODES.find((m) => m[0] === S.mode)[1]}"`);
+    toast(S.mode === "auto" ? `${AG} acts on everything — you get an 8s undo` : S.mode === "ask" ? `${AG} prepares everything, you approve each` : `${AG} acts inside your rules, asks above them`);
+  });
+  $("#ladder").innerHTML = DATA.ruleLine ? esc(DATA.ruleLine) : TIERS.length ? "◆ " + TIERS.map((t) => `<b>${esc(t.who)}</b> ${t.upTo === Infinity ? "above that" : "up to " + fmt(t.upTo)}`).join(" · ") : "";
+}
+
+function renderChips() {
+  $("#chips").innerHTML = FILTERS.map(([k, t]) => {
+    const n = DATA.cases.filter((c) => inFilter(c, k)).length;
+    return `<button class="chip ${S.filter === k ? "on" : ""} ${k === "approval" && n ? "hot" : ""}" data-f="${k}">${t}<span class="c">${n}</span></button>`;
+  }).join("");
+  document.querySelectorAll(".chip").forEach((b) => b.onclick = () => { S.filter = b.dataset.f; render(); });
+  const n = DATA.cases.filter((c) => c.status === "new").length;
+  $("#btn-all").textContent = `▶▶ Run ${AG} on all new (${n})`;
+  $("#btn-all").disabled = !n;
+}
+
+function renderList() {
+  const list = visible();
+  $("#case-list").innerHTML = list.length ? list.map((c, i) => {
+    const cls = ["case", "st-" + c.status];
+    if (S.selected === c.id) cls.push("active");
+    if (!S.seen.has(c.id)) cls.push("enter");
+    if (S.flash.has(c.id)) cls.push("flash");
+    return `<div class="${cls.join(" ")}" data-id="${c.id}" style="animation-delay:${S.seen.has(c.id) ? 0 : i * 45}ms">
+      <div class="top"><span>${esc(c.title)}</span><span class="pill ${c.status} ${pillCls(c)}">${c.status === "working" ? '<span class="spin"></span>' : ""}${c.callLive ? "📞 On a call" : pillText(c)}</span></div>
+      <div class="meta"><span>${esc(c.location)}</span>·<span>${esc(c.subject)}</span>${dueTag(c)}${clockTag(c)}</div></div>`;
+  }).join("") : '<div class="empty">Nothing here 🎉</div>';
+  list.forEach((c) => S.seen.add(c.id));
+  S.flash.clear();
+  document.querySelectorAll(".case").forEach((el) => el.onclick = () => { select(el.dataset.id); if (innerWidth <= 760) $("#detail").scrollIntoView({ behavior: RM ? "auto" : "smooth", block:"start" }); });
+}
+
+// --- Detail panel pieces (each returns HTML or "") ---
+function clockHtml(c) {
+  if (!hasClock(c)) return "";
+  const late = overdue(c);
+  return `<div class="chase ${late ? "late" : ""}">
+    <div><b>⏱ Waiting ${age(c.waited || 0)} on ${esc(c.waitingOn)}</b> for ${esc(c.waitingFor || "a reply")} · promised within ${c.sla}h${late ? " · <b>overdue</b>" : ""}</div>
+    <div class="meter" title="The mark is the promised time"><i style="width:${Math.min(100, (c.waited || 0) / c.sla * 50)}%"></i><u></u></div>
+    <div class="row"><span>${c.nudges ? `${esc(AG)} nudged ${c.nudges}× (text + call)` : late ? `${esc(AG)} will nudge automatically` : "On time — no nudge needed yet"}</span>
+      <button class="small" data-act="nudge">Nudge now</button></div></div>`;
+}
+function estimateHtml(c) {
+  const lines = c.estimate || [];
+  if (!lines.length || c.stage < 3) return "";
+  const total = estTotal(c), needed = neededTotal(c);
+  const NAME = { needed:"Needed", recommended:"Recommended", questionable:"Questionable" };
+  const rows = lines.map((l) => { const f = l.flag || "needed"; return `<tr class="${f} ${c.trimmed && f !== "needed" ? "cut" : ""}">
+    <td>${esc(l.item)}</td><td><span class="flag ${f}">${NAME[f] || esc(f)}</span></td><td class="c">${fmt(l.cost)}</td></tr>`; }).join("");
+  const over = DATA.secondQuoteOver != null && total > DATA.secondQuoteOver;
+  const q = c.secondQuote;
+  const sq = !over ? "" : c.quote === "done"
+      ? `<div class="sq"><span><b>Second quote</b> · ${q ? `${esc(q.from)}: ${fmt(q.amount)} (${q.amount < total ? fmt(total - q.amount) + " less" : "no better"})${q.note ? " · " + esc(q.note) : ""}` : "requested from another approved shop"}</span></div>`
+    : c.quote === "working" ? `<div class="sq"><span><span class="spin"></span> ${esc(AG)} is getting a second quote…</span></div>`
+    : `<div class="sq"><span>Over ${fmt(DATA.secondQuoteOver)} → ${esc(AG)} suggests a second quote</span>${c.status === "approval" ? '<button class="small" data-act="quote">Get a second quote</button>' : ""}</div>`;
+  return `<div class="estimate"><div class="hd"><span>Estimate${c.estimateFrom ? " from " + esc(c.estimateFrom) : ""} · ${esc(AG)}'s review</span><span>${lines.filter((l) => l.flag && l.flag !== "needed").length} line(s) flagged</span></div>
+    <table>${rows}<tr class="total"><td>${c.trimmed ? "Approved (needed work only)" : "Total"}</td><td>${!c.trimmed && needed < total ? `<span class="k">needed only: ${fmt(needed)}</span>` : ""}</td><td class="c">${fmt(c.trimmed ? needed : total)}</td></tr></table>${sq}</div>`;
+}
+function renderDetail() {
+  const c = cur(), el = $("#detail");
+  if (!c) { el.innerHTML = '<div class="empty">Pick an item on the left</div>'; return; }
+  const closed = !isOpen(c);
+  const steps = DATA.stages.map((s, i) => {
+    const cls = closed || i < c.stage ? "done" : i === c.stage ? "now" : "";
+    return `<li class="${cls}">${c.status === "working" && i === c.stage ? '<span class="spin"></span>' : ""}${esc(s)}</li>`;
+  }).join("");
+  const fields = (c.fields && c.trail && c.trail.length) ? `<div class="k" style="margin-top:10px">What ${esc(AG)} read · confidence per field</div><div class="conf">${c.fields.map((f, i) =>
+      `<span class="cf ${f.conf}" style="animation-delay:${i * 60}ms" title="${f.conf === "high" ? "Act" : f.conf === "med" ? "Draft — human glance" : "Escalate to a person"}"><span class="dot"></span><span class="kk">${esc(f.k)}</span> ${esc(f.v)}</span>`).join("")}</div>` : "";
+  const call = c.callLines && c.callLines.length ? `<div class="callbox ${c.callLive ? "live" : ""}">
+      <div class="hd"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span>${c.callLive ? `${esc(AG)} is on a call with ${esc(c.callWith)}` : `Call with ${esc(c.callWith)} · ended · transcript saved`}<span class="tm">${mmss(c.callSecs || 0)}</span></div>
+      ${c.callLines.map((l, i, a) => `<div class="tl ${l.who === AG ? "ag" : ""} ${c.callLive && i === a.length - 1 ? "enter" : ""}"><b>${esc(l.who)}</b><span>${esc(l.text)}</span></div>`).join("")}</div>` : "";
+  const callCard = c.stage >= 3 ? `<div class="call ${c.status}"><div class="k">${esc(AG)}'s call</div><div class="act">${esc(c.result.label)}</div>
+      <p>${esc(c.result.why)}</p><div class="rule">◆ ${esc(c.rule || "")}</div>
+      ${c.result.saves ? `<span class="saves">${esc(L.saved)}: ${fmt(c.result.saves)}</span>` : ""}</div>` : "";
+  const outcome = c.status === "done" ? `<div class="k">${esc(OUT[c.outcome] || "Done")} · confirmed by ${c.by === "agent" ? `${esc(AG)} (autopilot)` : esc(who(c))} · vehicle ${esc(c.dbId || "")}${c.outcome === "Dispose" ? " · marked for disposal" : ""}</div>`
+                : c.status === "rejected" ? `<div class="k" style="color:var(--bad)">Rejected by ${esc(who(c))}</div>` : "";
+  const run = c.status === "new" ? `<button class="primary big" data-act="run" style="margin-top:12px">▶ Let ${esc(AG)} check this form<kbd>Enter</kbd></button>` : "";
+  const trail = (c.trail || []).map((t, i, a) => `<li class="${c.status === "working" && i === a.length - 1 ? "enter" : ""}">${esc(t)}</li>`).join("");
+  el.innerHTML = `<div class="${S.swap ? "swap" : ""}">
+    <div class="k">${esc(c.id)} · ${esc(c.type)}</div>
+    <div class="d-title">${esc(c.title)} <span class="pill ${c.status} ${pillCls(c)}">${pillText(c)}</span> ${dueTag(c)}</div>
+    <div class="grid-kv">
+      <div class="kv"><div class="k">Location</div><div class="v">${esc(c.location)}</div></div>
+      <div class="kv"><div class="k">${esc(L.person)}</div><div class="v">${esc(c.person)}</div></div>
+      <div class="kv"><div class="k">${esc(L.subject)}</div><div class="v">${esc(c.subject)}</div></div>
+      <div class="kv next ${c.status === "approval" ? "hot" : ""}"><div class="k">Who acts next</div><div class="v">${esc(nextActor(c))}</div></div>
+    </div>
+    ${clockHtml(c)}
+    <ol class="stepper ${c.status}">${steps}</ol>
+    ${c.callLive ? call : ""}${callCard}${dbHtml(c)}${gateHtml(c)}${infoHtml(c)}${outcome}${run}${c.callLive ? "" : call}
+    ${formHtml(c)}${photosHtml(c)}
+    ${trail ? `<div class="k" style="margin-top:14px">What ${esc(AG)} checked</div><ul class="trail">${trail}</ul>` : ""}
+  </div>`;
+  const ACT = { run:() => runAgent(c), approve:() => decide(c, true), approveNeeded:() => decide(c, true, true), reject:() => decide(c, false), nudge:() => nudge(c), quote:() => getSecondQuote(c),
+    tInfo:() => triage(c, "Info", "person"), tComplete:() => triage(c, "Complete", "person"), tDispose:() => triage(c, "Dispose", "person"), resubmit:() => resubmit(c), review:() => { c.outcome = null; toApproval(c, "Reviewer chose to review it without waiting for the manager"); render(); } };
+  el.querySelectorAll("[data-ph]").forEach((b) => b.onclick = () => openPhoto(c, +b.dataset.ph));
+  el.querySelectorAll("[data-act]").forEach((b) => b.onclick = () => ACT[b.dataset.act]());
+  S.swap = false;
+}
+
+function render() {
+  if (S.swap || S.flash.has(S.selected)) renderDetail();
+  renderChips(); renderList(); updateKpis(); updateCharts();
+}
+function select(id) { if (!id || S.selected === id) return; S.selected = id; S.swap = true; render(); }
+
+// --- The ◆ decision: confidence first, then autonomy mode, then the customer's rule (policy or approval ladder) ---
+function decidePolicy(c) {
+  const low = (c.fields || []).filter((f) => f.conf === "low");
+  if (low.length && !DATA.formQuestions) return { auto:false, rule:`Low confidence on ${low.map((f) => f.k).join(", ")} → a person checks` };
+  if (S.mode === "ask") return { auto:false, rule:"Ask-me-first mode → every action waits for you" };
+  if (S.mode === "auto") return { auto:true, undo:true, rule:"Autopilot → acted now, 8s to undo" };
+  if (DATA.policy) return DATA.policy(c);
+  return TIERS.length ? tierPolicy(c) : { auto:true, rule:`No approval rule set → ${AG} acts` };
+}
+
+async function runAgent(c) {
+  if (!c || c.status !== "new") return;
+  c.status = "working"; c.stage = 1; c.trail = []; touch(c);
+  log(AG, `Picked up ${c.id} · ${c.title}`); render();
+  if (hasClock(c) && overdue(c)) {            // the "Agent followed up" step
+    await sleep(700);
+    const m = `${AG} followed up with ${c.waitingOn}: promised ${c.sla}h, waiting ${age(c.waited)}`;
+    c.trail.push(m); log(AG, m + SIM, "warn"); touch(c); render();
+  }
+  for (let i = 0; i < c.steps.length; i++) {
+    await sleep(750);
+    c.trail.push(c.steps[i]);
+    c.stage = (i + 1) <= c.steps.length / 2 ? 1 : 2;
+    if (!c.person && c.result.person && i >= 1) c.person = c.result.person;
+    log(AG, c.steps[i] + SIM); touch(c); render();
+  }
+  if (c.call && c.call.length) {
+    c.stage = 2; c.callLive = true; c.callLines = []; c.callSecs = 0; c.callWith = c.callWith || "the vendor";
+    log(AG, `Calling ${c.callWith}…${SIM}`); touch(c); render();
+    for (const line of c.call) {
+      await sleep(1000);
+      c.callLines.push({ who: line.who === "agent" ? AG : line.who, text: line.text });
+      c.callSecs += 5 + line.text.length / 9; touch(c); render();
+    }
+    await sleep(400);
+    c.callLive = false; log(AG, `Call with ${c.callWith} ended · ${mmss(c.callSecs)} · transcript saved`); touch(c); render();
+  }
+  await sleep(450);
+  c.answered = true;                           // stops the follow-up clock
+  c.amount = c.result.amount ?? estTotal(c); c.person = c.person || c.result.person || null; c.stage = 3;
+  if (c.estimate) { const flagged = c.estimate.filter((l) => l.flag && l.flag !== "needed").length; log(AG, `Reviewed estimate: ${c.estimate.length} lines, ${flagged} flagged${SIM}`, flagged ? "warn" : ""); }
+  const p = decidePolicy(c); c.rule = p.rule; c.approver = p.approver || null; touch(c);
+  if (p.auto) {
+    log(AG, p.rule); render(); await sleep(650); triage(c, c.result.action, "agent");
+    if (p.undo) toast(`${AG} closed ${c.id} on autopilot`, { ms:8000, undo:() => { toApproval(c, "Undone from autopilot → waiting for you"); log(who(c), `Undid autopilot on ${c.id}`, "warn"); render(); } });
+  } else {
+    toApproval(c); log(AG, `${p.rule} — waiting on ${who(c)}`, "warn"); render();
+    if (S.selected === c.id) $(".gate")?.scrollIntoView({ block:"nearest", behavior: RM ? "auto" : "smooth" });
+    if (S.selected !== c.id) toast(`${c.id} needs ${TIERS.length ? "an OK from " + who(c) : "your OK"}`, { view:() => select(c.id) });
+  }
+}
+function finish(c, by, neededOnly) {
+  clearTimeout(c.remindTimer);
+  c.status = "done"; c.stage = LAST; c.by = by; c.trimmed = !!neededOnly; touch(c);
+  if (neededOnly) c.amount = neededTotal(c);
+  const cut = neededOnly ? ` · needed work only ${fmt(c.amount)}, declined: ${c.estimate.filter((l) => l.flag && l.flag !== "needed").map((l) => l.item).join(", ")}` : "";
+  log(by === "agent" ? AG : who(c), `${c.result.label} — ${c.id}${cut}${by === "agent" ? SIM : ""}`, "ok"); render();
+}
+function decide(c, ok) {                      // keyboard: A = accept the suggestion, R = needs more info
+  if (!c || c.status !== "approval") return;
+  triage(c, ok ? c.result.action : "Info", "person");
+}
+function getSecondQuote(c) {
+  if (c.quote) return;
+  c.quote = "working"; touch(c); log(AG, `Asking another approved shop to quote ${c.id}…${SIM}`); render();
+  setTimeout(() => {
+    c.quote = "done"; touch(c);
+    const q = c.secondQuote;
+    log(AG, q ? `Second quote for ${c.id}: ${q.from} ${fmt(q.amount)}${q.note ? " · " + q.note : ""}${SIM}` : `Second quote requested for ${c.id}${SIM}`, "ok"); render();
+  }, RM ? 0 : 1500);
+}
+
+// Engineer handoff: turns the prototype into a spec (what Proaction does after a demo is won)
+function buildSpec() {
+  // customer rules the agent applied (skip mode/undo notes and per-amount ladder lines — the ladder is listed once)
+  const rules = [...new Set(DATA.cases.map((c) => c.rule).filter((r) => r && !/^(Undone|Autopilot|Ask-me-first|Low confidence)/.test(r) && !(TIERS.length && !DATA.policy)))];
+  const any = (f) => DATA.cases.some(f);
+  const calls = any((c) => c.call && c.call.length), conf = any((c) => c.fields), ests = any((c) => c.estimate), clocks = any((c) => c.sla != null);
+  const people = TIERS.length ? HUMAN_TIERS.map((t, i) => `- ${t.who}: approves ${tierText(t).replace(t.who + " ", "")}`).join("\n")
+                              : `- ${L.approver}: approves anything outside the rules, sees the Needs-you queue`;
+  return `# Engineer handoff — ${L.title}
+Generated from the clickable prototype · ${new Date().toLocaleString()}
+Everything marked (simulated) in the activity log is not built yet.
+
+## Who
+${people}
+- ${AG}: the agent — reads, matches, verifies${calls ? ", calls vendors" : ""}${clocks ? ", chases late replies" : ""}${ests ? ", reviews estimates" : ""}, proposes or acts
+- ${L.person}: the person tied to each item
+
+## Flow
+${DATA.stages.join(" → ")}
+Statuses: new → Marty checking → needs review → needs more info (back to the manager, then re-checked) | complete | dispose
+Only Complete / Dispose writes to the vehicle database: create the vehicle, or add to the existing one when the VIN matches. A reviewer confirms that step.
+
+## The ◆ decision (policy)
+${TIERS.length ? "Approval ladder by amount:\n" + TIERS.map((t) => `- ${tierText(t)}${isAgentTier(t) ? " (acts alone)" : ""}`).join("\n") + "\n" : ""}${(rules.length ? rules : TIERS.length ? [] : ["(run the agent in the demo to collect the rules it applied)"]).map((r) => "- " + r + "\n").join("")}- Any field read with LOW confidence → always a person
+- Autonomy modes per customer: Ask me first / Act within rules / Autopilot (8s undo)${DATA.secondQuoteOver != null ? `\n- Estimate over ${fmt(DATA.secondQuoteOver)} → suggest a second quote` : ""}${clocks ? "\n- Reply later than promised → agent nudges automatically, then escalates" : ""}${DATA.remindAfter ? "\n- Approval sitting too long → agent reminds the approver" : ""}
+
+## Objects (first cut)
+- Item(${L.subject}, ${L.person}, type: ${DATA.types.join(" | ")}, amount, due date${any((c) => c.lateFee != null) ? ", late fee" : ""}, status, stage)
+- AgentStep(item, text, at)${conf ? "\n- FieldRead(item, field, value, confidence: high | med | low)" : ""}${calls ? "\n- Call(item, counterparty, duration, transcript lines)" : ""}${ests ? "\n- Shop(name, approved?, contact, typical reply time)\n- Estimate(item, shop, total, received at) · EstimateLine(estimate, item, cost, flag: needed | recommended | questionable)" : ""}${clocks ? "\n- FollowUp(item, waiting on, promised by, nudges[], escalated at)" : ""}
+- Decision(item, action, rule applied, why) · Approval(decision, by, approved/rejected${ests ? "/needed-only" : ""}, at)
+- ${TIERS.length ? "ApprovalTier(customer, up to amount, role) + " : ""}PolicyRule(customer, type, threshold, mode) — config, not code
+- Location(name, manager, assets, forms received) · FormSubmission(location, answers[${Q.length}], photos[${(DATA.formPhotos || []).length}], flags)
+- Vehicle(VIN, unit, condition, odometer, keys, owner, status) — created or updated only on Complete / Dispose
+- AuditEvent(everything above, append-only)
+
+## Numbers the demo promises
+${(DATA.impact || []).map((m) => `- ${m.metric}: ${m.before} → ${m.after}`).join("\n") || "- (add DATA.impact)"}
+
+## Deferred (agreed with the customer)
+${DATA.deferred.map((d) => "- " + d).join("\n")}
+
+## Sample data
+${DATA.cases.length} items · ${DATA.types.join(", ")}
+`;
+}
+function openSpec() {
+  const bg = document.createElement("div");
+  bg.className = "modal-bg";
+  bg.innerHTML = `<div class="modal"><div class="bar"><b>📋 Engineer handoff — generated from this prototype</b><button data-x>Close</button></div>
+    <pre>${esc(buildSpec())}</pre><div class="bar"><span class="k">Paste into Linear / the build ticket</span><button class="primary" data-copy>Copy</button></div></div>`;
+  document.body.appendChild(bg);
+  const close = () => bg.remove();
+  bg.onclick = (e) => { if (e.target === bg) close(); };
+  bg.querySelector("[data-x]").onclick = close;
+  bg.querySelector("[data-copy]").onclick = async () => {
+    try { await navigator.clipboard.writeText(buildSpec()); toast("Spec copied"); } catch { toast("Select the text and copy it"); }
+  };
+}
+
+// --- Fleet audit additions: full form + photos, three-way triage, database step, location panel, manager phone form ---
+const Q = DATA.formQuestions || [];
+let dbSeq = 31877;
+const nextDbId = () => "FL-0" + (dbSeq++);
+const OUT = { Info:"Needs more info", Complete:"Complete", Dispose:"Dispose" };
+const pillText = (c) => c.status === "approval" ? "◆ Needs you" : c.status === "done" && c.outcome ? (c.outcome === "Dispose" ? "✕ Dispose" : "✓ Complete") : ST[c.status];
+const pillCls = (c) => c.status === "done" && c.outcome === "Dispose" ? "rejected" : "";
+const locCount = (l) => l.received + DATA.cases.filter((c) => c.location === l.name).length;
+const hasTrail = (c) => !!(c.trail && c.trail.length);
+
+function formHtml(c) {
+  if (!c.form) return "";
+  const show = hasTrail(c), n = Object.keys(c.flags || {}).length;
+  const rows = Q.map((q) => {
+    const f = show && c.flags && c.flags[q.id], v = c.form[q.id];
+    return `<div class="fr ${f ? f[0] : ""}"><span class="fk">${esc(q.k)}</span><span class="fv">${v ? esc(v) : "<i>left blank</i>"}${f ? `<span class="note">${f[0] === "low" ? "✗" : "!"} ${esc(f[1])}</span>` : ""}</span></div>`;
+  }).join("");
+  const head = !show ? "not checked yet" : n ? `<span class="warnt">${esc(AG)} flagged ${n}</span>` : `<span class="okt">${esc(AG)} found no problems</span>`;
+  return `<div class="form-h"><b>Form from ${esc(c.person)}</b> · ${Q.length} answers · ${head}</div><div class="formt">${rows}</div>`;
+}
+const photoList = (c) => (DATA.formPhotos || []).map((t) => ({ t, missing:(c.missing || []).includes(t), damage:c.damage === t }));
+function shot(c, p) {
+  const bg = `<rect width="104" height="74" rx="6" fill="#e9edf2"/><rect y="56" width="104" height="18" fill="#d5dae1"/>`;
+  const car = `<rect x="14" y="34" width="76" height="19" rx="4" fill="#7d8896"/><path d="M30 34l8-13h26l10 13z" fill="#a3adba"/><circle cx="32" cy="55" r="7" fill="#2b323c"/><circle cx="72" cy="55" r="7" fill="#2b323c"/>`;
+  let inner;
+  if (p.missing) inner = `<rect x="2" y="2" width="100" height="70" rx="6" fill="#fff" stroke="#d9534f" stroke-dasharray="5 4" stroke-width="1.5"/><text x="52" y="41" text-anchor="middle" font-size="11" fill="#b42318" font-weight="700">Missing</text>`;
+  else if (p.t === "Registration") inner = `<rect width="104" height="74" rx="6" fill="#e9edf2"/><rect x="24" y="6" width="56" height="62" rx="2" fill="#fff" stroke="#c3c9d2"/><text x="52" y="17" text-anchor="middle" font-size="6" font-weight="700" fill="#1c2430">REGISTRATION</text>${[24, 31, 38, 45, 52, 59].map((y, i) => `<rect x="30" y="${y}" width="${[44, 36, 40, 28, 44, 32][i]}" height="2.5" fill="#c3c9d2"/>`).join("")}`;
+  else if (p.t === "Odometer") inner = `${bg}<rect x="18" y="22" width="68" height="28" rx="6" fill="#1c2430"/><text x="52" y="41" text-anchor="middle" font-size="12" fill="#9be7a8" font-family="ui-monospace,Menlo,monospace">${esc((c.form.odo || "").match(/[\d,]+/)?.[0] || "—")}</text>`;
+  else if (p.t === "VIN plate") inner = `${bg}<rect x="12" y="24" width="80" height="24" rx="3" fill="#f7f7f5" stroke="#8a94a3"/><text x="52" y="33" text-anchor="middle" font-size="5" fill="#6b7280">VEHICLE ID NUMBER</text><text x="52" y="43" text-anchor="middle" font-size="6.5" fill="#1c2430" font-family="ui-monospace,Menlo,monospace">${esc(c.form.vin || "")}</text>`;
+  else inner = `${bg}${car}${p.damage ? `<circle cx="80" cy="42" r="11" fill="none" stroke="#d9534f" stroke-width="2"/><path d="M74 38l10 9M84 38l-10 9" stroke="#d9534f" stroke-width="1.5"/>` : ""}`;
+  return `<svg viewBox="0 0 104 74" role="img" aria-label="${esc(p.t)}">${inner}</svg>`;
+}
+function photosHtml(c) {
+  if (!c.form) return "";
+  const list = photoList(c), have = list.filter((p) => !p.missing).length;
+  return `<div class="form-h"><b>Photos</b> · ${have} of ${list.length} sent · sample images, click to enlarge</div><div class="photos">${list.map((p, i) =>
+    `<button class="ph ${p.missing ? "miss" : ""}" data-ph="${i}">${shot(c, p)}<span>${esc(p.t)}${p.damage ? " · damage" : ""}</span></button>`).join("")}</div>`;
+}
+function openPhoto(c, i) {
+  const p = photoList(c)[i], r = c.reg, bg = document.createElement("div");
+  bg.className = "modal-bg";
+  const regRows = p.t === "Registration" && !p.missing && r ? `<div class="formt" style="padding:0 16px 14px">${[["Plate", r.plate], ["VIN", r.vin], ["Registered owner", r.owner], ["Expires", r.expires]].map(([k, v]) =>
+    `<div class="fr"><span class="fk">${k}</span><span class="fv">${esc(v)}</span></div>`).join("")}</div>` : "";
+  bg.innerHTML = `<div class="modal" style="width:min(620px,92vw)"><div class="bar"><b>${esc(c.title)} · ${esc(p.t)}</b><button data-x>Close</button></div>
+    <div class="bigshot">${shot(c, p)}</div>
+    <div class="bar"><span class="k">${p.missing ? `Not sent with the form. ${esc(AG)} asks ${esc(c.person)} for it.` : p.damage ? "Sample image. Damage is circled — it doesn't fit a 'Good' condition." : "Sample image standing in for the manager's photo."}</span></div>${regRows}</div>`;
+  document.body.appendChild(bg);
+  bg.onclick = (e) => { if (e.target === bg || e.target.closest("[data-x]")) bg.remove(); };
+}
+function dbHtml(c) {
+  if (!c.db || c.stage < 3) return "";
+  const done = c.status === "done";
+  if (c.db.match) return `<div class="db"><b>🗄 Vehicle database</b> · VIN matches <b>${esc(c.db.match)}</b> → ${done ? "added to the existing vehicle" : "on Complete or Dispose this form is <b>added to the existing vehicle</b>"}
+    <ul>${(c.db.changes || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  return `<div class="db new"><b>🗄 Vehicle database</b> · no vehicle with this VIN → ${done ? `created <b>${esc(c.dbId)}</b>` : "on Complete or Dispose a <b>new vehicle is created</b>"}</div>`;
+}
+function gateHtml(c) {
+  if (c.status !== "approval") return "";
+  const sug = c.result.action, tgt = c.db?.match ? `add to ${c.db.match}` : "create vehicle";
+  const b = (act, key, text, extra = "") => `<button class="${sug === key ? "primary" : extra}" data-act="${act}">${esc(text)}${sug === key ? "<kbd>A</kbd>" : key === "Info" ? "<kbd>R</kbd>" : ""}</button>`;
+  return `<div class="gate"><div class="gate-h">◆ ${esc(who(c))} reviews this form</div><div>${esc(c.rule)}</div>
+    ${c.reminded ? `<div class="note">⏱ ${esc(AG)} reminded ${esc(who(c))} — still waiting</div>` : ""}
+    <div class="k" style="margin-top:8px">${esc(AG)} suggests <b>${OUT[sug]}</b>. Send it to one of three:</div>
+    <div class="btns">${b("tInfo", "Info", "↩ Needs more info")}${b("tComplete", "Complete", `✓ Complete · ${tgt}`)}${b("tDispose", "Dispose", `✕ Dispose · ${tgt}`, "danger")}</div></div>`;
+}
+function infoHtml(c) {
+  if (c.status !== "info") return "";
+  return `<div class="infobox"><b>↩ Sent back to ${esc(c.person)}</b> by ${esc(c.by === "agent" ? AG : who(c))} · nothing written to the database
+    <ul>${(c.result.ask || ["Please complete the missing answers"]).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <div class="btns"><button class="small" data-act="resubmit">Manager resubmits (simulated)</button><button class="small" data-act="review">Review it anyway</button></div></div>`;
+}
+// The ◆ outcome: Needs more info goes back to the manager; Complete / Dispose is the only step that writes to the vehicle database.
+function triage(c, outcome, by) {
+  if (!c) return;
+  clearTimeout(c.remindTimer);
+  const actor = by === "agent" ? AG : who(c);
+  c.by = by; c.outcome = outcome;
+  if (outcome === "Info") {
+    c.status = "info"; c.stage = 3;
+    log(actor, `Needs more information — ${c.id} sent back to ${c.person}: ${(c.result.ask || ["complete the missing answers"]).join(" · ")}${SIM}`, "warn");
+  } else {
+    c.status = "done"; c.stage = LAST;
+    c.dbId = c.db?.match || c.dbId || nextDbId();
+    log(actor, `${outcome} — ${c.id} · ${c.db?.match ? `added to existing vehicle ${c.dbId}` : `created vehicle ${c.dbId}`} in the database${outcome === "Dispose" ? " · marked for disposal" : ""}${SIM}`, "ok");
+  }
+  touch(c); render();
+  if (by !== "agent") toast(`${c.id} → ${OUT[outcome]}`, { undo:() => { c.outcome = null; toApproval(c); log(who(c), `Undo on ${c.id} — back to review`); render(); } });
+}
+function resubmit(c) {
+  Object.assign(c.form, c.fix || {});
+  Object.keys(c.fix || {}).forEach((k) => delete c.flags[k]);
+  c.missing = [];
+  c.result = c.resultAfter || c.result;
+  c.steps = ["Read the resubmitted form", "The missing or contradicting answers are now fixed", `All ${(DATA.formPhotos || []).length} photos are in`, c.db?.match ? `VIN found in the vehicle database: ${c.db.match}` : "VIN is not in the vehicle database yet"];
+  c.status = "new"; c.stage = 0; c.trail = []; c.outcome = null; c.approver = null;
+  log(c.person, `Resubmitted ${c.id} with the missing answers${SIM}`); touch(c); render(); runAgent(c);
+}
+
+// Forms received by location (click a row to filter the queue)
+function buildLocations() {
+  $("#bars").innerHTML = (DATA.locations || []).map((l) => `<div class="bar-row loc" data-loc="${esc(l.name)}" title="Show only ${esc(l.name)}"><span>${esc(l.name)}${l.must ? '<b class="must">100% required</b>' : ""}</span>
+    <div class="track"><div class="seg ${l.must ? "open" : "done"}"></div></div><span class="amt"></span></div>`).join("") +
+    (DATA.network ? `<div class="net">Whole network: <b>${DATA.network.withForm.toLocaleString()}</b> of ${DATA.network.locations.toLocaleString()} locations have sent at least one form · <b>${Math.round(DATA.network.withForm / DATA.network.locations * 100)}%</b> (goal 50%)</div>` : "");
+  document.querySelectorAll(".bar-row.loc").forEach((el) => el.onclick = () => { S.loc = S.loc === el.dataset.loc ? null : el.dataset.loc; S.filter = "all"; render(); });
+}
+function updateLocations() {
+  (DATA.locations || []).forEach((l) => {
+    const row = document.querySelector(`.bar-row.loc[data-loc="${CSS.escape(l.name)}"]`), n = locCount(l), pct = Math.min(100, n / l.assets * 100);
+    row.classList.toggle("on", S.loc === l.name);
+    row.querySelector(".seg").style.width = pct + "%";
+    row.querySelector(".amt").textContent = `${n.toLocaleString()} / ${l.assets.toLocaleString()} · ${Math.round(pct)}%`;
+  });
+  $("#loc-clear").innerHTML = S.loc ? `Showing ${esc(S.loc)} · <a href="#" id="loc-x">show all</a>` : "forms received / assets · click a location";
+  if (S.loc) $("#loc-x").onclick = (e) => { e.preventDefault(); S.loc = null; render(); };
+}
+
+// The form a location manager fills in on their phone, once per asset. Sending it drops a new item into the review queue.
+function buildFromForm(v, shots, loc) {
+  const n = DATA.cases.length, flags = {}, ask = [], fix = {};
+  Q.filter((q) => q.req && !v[q.id]).forEach((q) => { flags[q.id] = ["med", "Required — left blank"]; ask.push(q.k); fix[q.id] = q.options ? q.options[0] : "(answered)"; });
+  if (v.cond === "Good" && (v.wrong || v.runs === "No")) {
+    const said = v.wrong ? `'${v.wrong}'` : "it doesn't run";
+    flags.cond = ["low", `Marked Good, but the form also says ${said}`]; ask.push(`You marked Good but wrote ${said}. Is it Fair or Poor?`); fix.cond = "Fair";
+  }
+  if (v.reg && v.reg !== "Photo attached") { flags.reg = ["med", "No registration on file"]; fix.reg = "Photo attached"; }
+  const missing = (DATA.formPhotos || []).filter((t) => !shots.has(t));
+  missing.forEach((t) => ask.push(`Photo: ${t}`));
+  const action = ask.length ? "Info" : (v.runs === "No" || v.cond === "Poor") ? "Dispose" : "Complete";
+  const title = v.model || "Unnamed asset";
+  return { id:"F-" + (3101 + n), title, location:loc.name, type:v.kind || DATA.types[0], subject:v.unit || "no unit #", person:loc.manager, reviewer:(DATA.reviewers || [L.approver])[n % (DATA.reviewers || [1]).length], dueDays:7,
+    form:{ ...v }, flags, missing, fix, db:{ match:null }, status:"new", stage:0,
+    reg:{ plate:v.plate || "—", vin:v.vin || "—", owner:v.owner === "Financing partner" ? "Financing partner (lienholder)" : "Company", expires:"see photo" },
+    steps:[`Read ${Q.length} answers and ${(DATA.formPhotos || []).length - missing.length} of ${(DATA.formPhotos || []).length} photos`, ask.length ? `${ask.length} thing(s) missing or contradicting` : "Every required answer is filled in", "Compared the condition with the notes, mileage and photos", "VIN is not in the vehicle database yet"],
+    result: action === "Info" ? { action, label:`Needs more information — send back to ${loc.manager}`, why:"The form can't go into the database as it is.", ask }
+          : action === "Dispose" ? { action, label:"Dispose — create the vehicle and mark it for disposal", why:"Complete form. It doesn't run or is in poor condition." }
+          : { action, label:"Complete — create a new vehicle in the database", why:"Clean form. Every answer agrees with the photos." },
+    resultAfter:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Manager fixed what was missing." } };
+}
+function openForm() {
+  const bg = document.createElement("div");
+  bg.className = "modal-bg";
+  let v = { ...(DATA.formPrefill || {}) }, shots = new Set(DATA.formPhotos || []), loc = DATA.locations[0], sent = 0;
+  const draw = () => {
+    bg.innerHTML = `<div class="phone"><div class="ph-top"><b>Asset audit form</b><button class="small" data-x>Close</button></div><div class="ph-body">
+      <div class="k">One form per asset. About 3 minutes. Use it again for every asset at your location.${sent ? ` <b class="okt">${sent} sent today ✓</b>` : ""}</div>
+      <div class="q"><label>Your location</label><select data-loc>${DATA.locations.map((l) => `<option ${l === loc ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select><div class="k" data-mgr>Location manager: ${esc(loc.manager)}</div></div>
+      ${Q.map((q) => `<div class="q"><label>${esc(q.k)}${q.req ? " <i>*</i>" : ""}</label>${q.help ? `<div class="k">${esc(q.help)}</div>` : ""}${q.options
+        ? `<div class="opts">${q.options.map((o) => `<button type="button" class="${v[q.id] === o ? "on" : ""}" data-q="${q.id}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>`
+        : `<input data-in="${q.id}" value="${esc(v[q.id] || "")}" placeholder="${esc(q.ph || "")}">`}</div>`).join("")}
+      <div class="q"><label>Photos <i>*</i></label><div class="k">Tap each one to take it (simulated camera). Needed every year.</div>
+        <div class="opts">${(DATA.formPhotos || []).map((t) => `<button type="button" class="${shots.has(t) ? "on" : ""}" data-shot="${esc(t)}">📷 ${esc(t)}</button>`).join("")}</div></div>
+      <button class="primary big" data-send style="width:100%;margin-top:6px">Send form</button>
+      <button data-again style="width:100%;margin-top:8px">Send and add another asset</button></div></div>`;
+  };
+  const send = (again) => {
+    const c = buildFromForm(v, shots, loc);
+    DATA.cases.push(c); S.filter = "all"; S.loc = null;
+    log(loc.manager, `Form received: ${c.id} · ${c.title} · ${loc.name}`);
+    S.selected = null; select(c.id);
+    setTimeout(() => runAgent(c), RM ? 0 : 700);
+    if (again) { sent++; v = { kind:v.kind }; shots = new Set(); draw(); bg.querySelector(".phone").scrollTop = 0; }
+    else { bg.remove(); toast(`Form received from ${loc.manager} — ${AG} is checking it`); }
+  };
+  bg.addEventListener("input", (e) => { const k = e.target.dataset.in; if (k) v[k] = e.target.value.trim(); });
+  bg.addEventListener("change", (e) => { if (e.target.matches("[data-loc]")) { loc = DATA.locations[e.target.selectedIndex]; bg.querySelector("[data-mgr]").textContent = "Location manager: " + loc.manager; } });
+  bg.addEventListener("click", (e) => {
+    const t = e.target.closest("button");
+    if (e.target === bg || t?.matches("[data-x]")) return bg.remove();
+    if (!t) return;
+    if (t.dataset.q) { v[t.dataset.q] = t.dataset.o; t.parentNode.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === t)); }
+    else if (t.dataset.shot) { shots.has(t.dataset.shot) ? shots.delete(t.dataset.shot) : shots.add(t.dataset.shot); t.classList.toggle("on"); }
+    else if (t.matches("[data-send]")) send(false);
+    else if (t.matches("[data-again]")) send(true);
+  });
+  draw();
+  document.body.appendChild(bg);
+}
+
+// --- Wiring ---
+const goNeeds = () => { S.filter = "approval"; const f = visible()[0]; render(); if (f) select(f.id); };
+$("#btn-all").onclick = () => DATA.cases.filter((c) => c.status === "new").sort(sorter).forEach((c, i) => setTimeout(() => runAgent(c), i * 400));
+$("#btn-spec").onclick = openSpec;
+$("#btn-needs").onclick = goNeeds;
+$("#btn-charts").onclick = () => { const hidden = $("#charts").classList.toggle("hide"); $("#btn-charts").textContent = hidden ? "Charts ▸" : "Charts ▾"; };
+$("#btn-new").onclick = openForm;
+document.querySelector('[data-kpi="needs"]').onclick = goNeeds;
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const modal = document.querySelector(".modal-bg");
+  if (modal) { if (e.key === "Escape") modal.remove(); return; }
+  const list = visible(), i = list.findIndex((c) => c.id === S.selected);
+  if ((e.key === "ArrowDown" || e.key === "j") && list.length) { e.preventDefault(); select(list[Math.min(list.length - 1, i + 1)].id); }
+  else if ((e.key === "ArrowUp" || e.key === "k") && list.length) { e.preventDefault(); select(list[Math.max(0, i - 1)].id); }
+  else if (e.key === "Enter" && !(e.target instanceof HTMLButtonElement)) runAgent(cur());
+  else if (e.key === "a") decide(cur(), true);
+  else if (e.key === "r") decide(cur(), false);
+});
+
+document.title = L.title;
+$("#app-title").textContent = L.title;
+$("#app-sub").textContent = L.sub;
+$("#kpi-saved-k").textContent = L.saved;
+document.querySelector('[data-kpi="handled"] .k').textContent = "Sent back for more info";
+$("#deferred").innerHTML = DATA.deferred.map((d) => `<li>${esc(d)}</li>`).join("");
+renderImpact(); renderModes(); buildCharts();
+S.selected = visible()[0]?.id;
+render();
+log("System", "Demo loaded with sample data · refresh resets");
+// Follow-up clock: anything already past its promised reply time gets one automatic nudge shortly after load
+setTimeout(() => DATA.cases.filter((c) => hasClock(c) && overdue(c) && !c.nudges).forEach((c) => nudge(c, true)), 1500);
+</script>
+</body>
+</html>
