@@ -333,13 +333,13 @@
 
 <script>
 // ===== SAMPLE DATA (change this block first) =====
-// Fleet asset audit: 25,000 assets · 6,000 locations.
+// Fleet asset audit: 4,000 assets · 400 locations.
 // ONE flow: location manager sends one form per asset → Marty checks the answers and photos →
 // ◆ team review: Needs more info | Complete | Dispose → Complete / Dispose creates the vehicle in the database (or adds to the existing one).
 const DATA = {
   labels: {
     title: "Fleet Asset Audit",
-    sub: "Acme Inc. · 2026 annual audit · 25,000 assets · 6,000 locations (PCs) · one form per asset from each PC manager · Fleet Solutions reviews it before it becomes an asset",
+    sub: "Acme Inc. · 2026 annual audit · 4,000 assets · 400 locations (PCs) · one form per asset from each PC manager · Fleet Solutions reviews it before it becomes an asset",
     subject: "Unit", person: "PC manager", approver: "Reviewer",
     saved: "Vehicles in database", bars: "Forms received by location", trend: "% of locations with ≥1 form",
   },
@@ -347,7 +347,7 @@ const DATA = {
   ruleLine: "◆ Missing answer or photo → Marty sends it back to the manager · Complete or Dispose writes to the vehicle database → a reviewer confirms",
   impact: [
     { metric:"Locations with ≥1 form · day 19 of 30", before:"0% (paper)", after:"41% · goal 50%" },
-    { metric:"Yosemite · LADWP · UMD", before:"unknown", after:"must reach 100%" },
+    { metric:"Three mandatory sites", before:"unknown", after:"must reach 100%" },
     { metric:"Wrong condition on a form", before:"found later", after:"caught before the database" },
   ],
   mode: "rules",
@@ -355,17 +355,17 @@ const DATA = {
   stages: ["Form received", "Marty checked", "Team review", "Decision", "In database"],
   types: ["Light vehicle", "Truck / van", "Heavy equipment"],
   reviewers: ["Dana R.", "Chris L.", "Renee P."],   // the Fleet Solutions team: flat, anyone can take or reassign a form
-  network: { locations: 6000, withForm: 2460 },
+  network: { locations: 400, withForm: 164 },
   dbCount: 1049,                    // vehicles already in the database before this queue
   // Location = profit center (PC). One PC manager does all the work there. Numbers = forms already in before this queue.
   // type: mandatory locations must reach 100%. interest = what the location wants or could give up (for later swaps).
   locations: [
-    { name:"Yosemite National Park",     manager:"Kelly M.",    must:true, assets:212,  received:96,  complete:71,  info:14, dispose:5,  interest:"wants 1 pickup · can give up 2 SUVs" },
-    { name:"LADWP — Los Angeles",        manager:"Rosa Ortiz",  must:true, assets:1840, received:655, complete:498, info:96, dispose:31, interest:"can give up 40+ older vans" },
-    { name:"University of Maryland",     manager:"Priya S.",    must:true, assets:430,  received:301, complete:262, info:22, dispose:9,  interest:"wants 3 delivery vans" },
-    { name:"Mercy Hospital — Denver",    manager:"Marcus T.",   assets:38, received:4, complete:3, info:1, dispose:0, interest:"can give up 1 new truck" },
-    { name:"Savannah Convention Center", manager:"Dale R.",     assets:12, received:1, complete:0, info:1, dispose:0, interest:"can give up 1 bucket truck" },
-    { name:"Ohio Stadium — Columbus",    manager:"Tom B.",      assets:26, received:0, complete:0, info:0, dispose:0, interest:"not known yet" },
+    { name:"North Park site",     manager:"Kelly M.",    must:true, assets:212,  received:96,  complete:71,  info:14, dispose:5,  interest:"wants 1 pickup · can give up 2 SUVs" },
+    { name:"City Utility site",        manager:"Rosa Ortiz",  must:true, assets:1840, received:655, complete:498, info:96, dispose:31, interest:"can give up 40+ older vans" },
+    { name:"State Campus site",     manager:"Priya S.",    must:true, assets:430,  received:301, complete:262, info:22, dispose:9,  interest:"wants 3 delivery vans" },
+    { name:"Hospital site",    manager:"Marcus T.",   assets:38, received:4, complete:3, info:1, dispose:0, interest:"can give up 1 new truck" },
+    { name:"Convention site", manager:"Dale R.",     assets:12, received:1, complete:0, info:1, dispose:0, interest:"can give up 1 bucket truck" },
+    { name:"Stadium site",    manager:"Tom B.",      assets:26, received:0, complete:0, info:0, dispose:0, interest:"not known yet" },
   ],
   // The form every location manager fills in, once per asset. Edit this list to change the form AND the review screen.
   formQuestions: [
@@ -400,7 +400,7 @@ const DATA = {
   remindAfter: 40,
   trend: { values: [2, 5, 9, 14, 19, 26, 33, 41], goal: 50, from: "Week 1", to: "Day 19 of 30", unit: "%" },
   cases: [
-    { id:"F-3101", title:"2019 Ford F-250", location:"Yosemite National Park", type:"Truck / van", subject:"YO-0217", person:"Kelly M.", reviewer:"Dana R.", dueDays:6,
+    { id:"F-3101", title:"2019 Ford F-250", location:"North Park site", type:"Truck / van", subject:"YO-0217", person:"Kelly M.", reviewer:"Dana R.", dueDays:6,
       form:{ kind:"Truck / van", model:"2019 Ford F-250", unit:"YO-0217", vin:"1FT7W2B60KEE41187", plate:"7XPL913", odo:"61,880 mi", runs:"Yes", cond:"Good", wrong:"", repair:"Oil service due, about $600", use:"Daily", keys:"Lockbox", inside:"Yes", reg:"Photo attached", owner:"Acme Inc.", bought:"Apr 2019", need:"Yes", service:"Aug 2026", lights:"None", moved:"No" },
       flags:{},
       missing:[],
@@ -408,7 +408,7 @@ const DATA = {
       db:{ match:"FL-021744", changes:["Odometer 58,100 → 61,880 mi", "Keys location added: Lockbox", "7 photos added (2026)"] },
       steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and the mileage", "Registration photo is readable: plate + VIN match the form", "VIN found in the vehicle database: FL-021744"],
       result:{ action:"Complete", label:"Complete — add to existing vehicle FL-021744", why:"Clean form. Every answer agrees with the photos and the registration." } },
-    { id:"F-3102", title:"2024 Chevy Tahoe", location:"Yosemite National Park", type:"Light vehicle", subject:"YO-0388", person:"Kelly M.", reviewer:"Renee P.", dueDays:6,
+    { id:"F-3102", title:"2024 Chevy Tahoe", location:"North Park site", type:"Light vehicle", subject:"YO-0388", person:"Kelly M.", reviewer:"Renee P.", dueDays:6,
       form:{ kind:"Light vehicle", model:"2024 Chevy Tahoe", unit:"YO-0388", vin:"1GNSKNKD4RR209347", plate:"9BTC551", odo:"2,140 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"Jan 2024", need:"Could give it up", service:"Jan 2026", lights:"None", moved:"No" },
       flags:{ use:["med", "2,140 mi in almost 3 years, and the manager says the location could give it up"] },
       missing:[],
@@ -416,7 +416,7 @@ const DATA = {
       db:{ match:null },
       steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Registration shows Summit Fleet Finance as owner — matches 'Financing partner'", "VIN is not in the vehicle database yet", "Note for the team: barely used, location could give it up"],
       result:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Good data, but this vehicle was never entered. Low use is flagged for the fleet-trim list." } },
-    { id:"F-3103", title:"2022 Toyota Sequoia", location:"LADWP — Los Angeles", type:"Light vehicle", subject:"LA-4471", person:"Rosa Ortiz", reviewer:"Dana R.", dueDays:2,
+    { id:"F-3103", title:"2022 Toyota Sequoia", location:"City Utility site", type:"Light vehicle", subject:"LA-4471", person:"Rosa Ortiz", reviewer:"Dana R.", dueDays:2,
       form:{ kind:"Light vehicle", model:"2022 Toyota Sequoia SR5", unit:"LA-4471", vin:"7SVAAABA1NX077310", plate:"", odo:"", runs:"Don't know", cond:"Good", wrong:"", repair:"", use:"Daily", keys:"Don't know", inside:"No, locked", reg:"Couldn't get inside", owner:"Acme Inc.", bought:"", need:"Yes", service:"", lights:"Can't check", moved:"Don't know" },
       flags:{ odo:["med", "Required — left blank"], runs:["med", "Marked Good but 'Don't know' if it runs"], keys:["med", "Keys not located"], reg:["med", "No registration on file"], inside:["med", "Nobody can get inside — a site visit would be wasted until the keys are found"] },
       missing:["Odometer", "Registration", "Passenger side"],
@@ -427,7 +427,7 @@ const DATA = {
       fix:{ odo:"38,900 mi", runs:"Yes", keys:"Lockbox", inside:"Yes", reg:"Photo attached", plate:"8RWD772" },
       reg:{ plate:"8RWD772", vin:"7SVAAABA1NX077310", owner:"Acme Inc.", expires:"Dec 2026" },
       resultAfter:{ action:"Complete", label:"Complete — add to existing vehicle FL-018802", why:"Manager found the keys in the dispatch office lockbox and photographed the registration. Form is now complete." } },
-    { id:"F-3104", title:"2016 Ford Transit 250 van", location:"LADWP — Los Angeles", type:"Light vehicle", subject:"LA-2208", person:"Rosa Ortiz", reviewer:"Renee P.", dueDays:2,
+    { id:"F-3104", title:"2016 Ford Transit 250 van", location:"City Utility site", type:"Light vehicle", subject:"LA-2208", person:"Rosa Ortiz", reviewer:"Renee P.", dueDays:2,
       form:{ kind:"Light vehicle", model:"2016 Ford Transit 250 van", unit:"LA-2208", vin:"1FTYR2CM8GKC11842", plate:"6MNV338", odo:"142,600 mi", runs:"Yes", cond:"Good", wrong:"transmission slipping", repair:"Transmission, quoted $4,100", use:"Rarely", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"2016", need:"Could give it up", service:"2024", lights:"Yes", moved:"Yes" },
       flags:{ cond:["low", "Marked Good, but: transmission slipping, 142,600 mi, front-end damage in the photo → looks Poor"], keys:["med", "Keys left in the vehicle, unlocked"] },
       missing:[], damage:"Front",
@@ -435,7 +435,7 @@ const DATA = {
       db:{ match:"FL-008812", changes:["Condition Good → Poor (reviewer to confirm)", "Odometer 131,900 → 142,600 mi", "Status → Dispose"] },
       steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Condition says Good — but the notes say 'transmission slipping'", "Front photo shows bumper and hood damage; warning light is on", "10 years old, 142,600 mi, $4,100 repair quoted, location could give it up", "VIN found in the vehicle database: FL-008812"],
       result:{ action:"Dispose", label:"Dispose — add to FL-008812 and mark for disposal", why:"The form is complete but the condition is wrong: evidence says Poor, not Good. Old, expensive to fix, and the location doesn't need it." } },
-    { id:"F-3105", title:"2021 Ford Transit 350 shuttle", location:"University of Maryland", type:"Truck / van", subject:"UM-0612", person:"Priya S.", reviewer:"Dana R.", dueDays:4,
+    { id:"F-3105", title:"2021 Ford Transit 350 shuttle", location:"State Campus site", type:"Truck / van", subject:"UM-0612", person:"Priya S.", reviewer:"Dana R.", dueDays:4,
       form:{ kind:"Truck / van", model:"2021 Ford Transit 350", unit:"UM-0612", vin:"1FBAX2C88MKB90215", plate:"4EK9102", odo:"71,300 mi", runs:"Yes", cond:"Good", wrong:"brakes grinding", repair:"Brakes, about $3,150", use:"Daily", keys:"In the vehicle", inside:"Yes", reg:"Photo attached", owner:"Acme Inc.", bought:"2021", need:"Yes", service:"Mar 2026", lights:"None", moved:"No" },
       flags:{ cond:["low", "Marked Good, but the form also says 'brakes grinding' and a $3,150 repair"], keys:["med", "Keys under the driver mat, unlocked"] },
       missing:[],
@@ -446,14 +446,14 @@ const DATA = {
         ask:["You marked Good but wrote 'brakes grinding'. Is it Fair or Poor?", "Is it safe to drive today?"] },
       fix:{ cond:"Fair", wrong:"brakes grinding, still in service, shop booked" },
       resultAfter:{ action:"Complete", label:"Complete — add to existing vehicle FL-014390", why:"Manager corrected the condition to Fair and confirmed the shop is booked." } },
-    { id:"F-3106", title:"2022 John Deere Gator", location:"University of Maryland", type:"Heavy equipment", subject:"UM-0941", person:"Priya S.", reviewer:"Renee P.", dueDays:4,
+    { id:"F-3106", title:"2022 John Deere Gator", location:"State Campus site", type:"Heavy equipment", subject:"UM-0941", person:"Priya S.", reviewer:"Renee P.", dueDays:4,
       form:{ kind:"Heavy equipment", model:"2022 John Deere Gator XUV835M", unit:"UM-0941", vin:"1M0835MAJNM041276", plate:"", odo:"860 hrs", runs:"Yes", cond:"Fair", wrong:"cracked windshield", repair:"Windshield, about $350", use:"Daily", keys:"Office", inside:"Yes", reg:"Couldn't find it", owner:"Acme Inc.", bought:"2022", need:"Yes", service:"Don't know", lights:"None", moved:"No" },
       flags:{ reg:["med", "Off-road equipment: registration not required — OK to skip"], odo:["med", "Same VIN sent 6 days ago with 790 hrs — this form is newer"] },
       missing:["Registration"],
       db:{ match:"FL-022051", changes:["Second form for the same VIN: keep the newest (860 hrs)", "Condition Good → Fair", "Repair noted: windshield, about $350"] },
       steps:["Read 20 answers and 6 of 7 photos", "No registration photo — not required for off-road equipment", "VIN found in the vehicle database: FL-022051", "Same VIN was already submitted 6 days ago (790 hrs, condition Good)", "This form is newer and has the cracked windshield in the photo"],
       result:{ action:"Complete", label:"Complete — add to existing vehicle FL-022051 (replaces last week's form)", why:"Duplicate of a form sent last week. This one is newer and the photos back it up, so it updates the same vehicle instead of creating a second one." } },
-    { id:"F-3107", title:"2025 Ram 2500", location:"Mercy Hospital — Denver", type:"Truck / van", subject:"DN-1150", person:"Marcus T.", reviewer:"Dana R.", dueDays:21,
+    { id:"F-3107", title:"2025 Ram 2500", location:"Hospital site", type:"Truck / van", subject:"DN-1150", person:"Marcus T.", reviewer:"Dana R.", dueDays:21,
       form:{ kind:"Truck / van", model:"2025 Ram 2500 Tradesman", unit:"DN-1150", vin:"3C6UR5CJ7SG455031", plate:"DKT-4418", odo:"640 mi", runs:"Yes", cond:"Good", wrong:"", repair:"", use:"Rarely", keys:"Office", inside:"Yes", reg:"Photo attached", owner:"Financing partner", bought:"May 2025", need:"Could give it up", service:"Not yet (new)", lights:"None", moved:"No" },
       flags:{ use:["med", "640 mi since May 2025 — spare truck, location could give it up"] },
       missing:[],
@@ -461,7 +461,7 @@ const DATA = {
       db:{ match:null },
       steps:["Read 20 answers and 7 of 7 photos", "Every required answer is filled in", "Condition 'Good' fits the photos and 640 mi", "Registration matches the form; financed", "VIN is not in the vehicle database yet"],
       result:{ action:"Complete", label:"Complete — create a new vehicle in the database", why:"Clean form for a vehicle that was never entered. Flagged as a candidate to move: new and barely used." } },
-    { id:"F-3108", title:"2012 Ford F-450 bucket truck", location:"Savannah Convention Center", type:"Heavy equipment", subject:"SV-0077", person:"Dale R.", reviewer:"Renee P.", dueDays:-3,
+    { id:"F-3108", title:"2012 Ford F-450 bucket truck", location:"Convention site", type:"Heavy equipment", subject:"SV-0077", person:"Dale R.", reviewer:"Renee P.", dueDays:-3,
       form:{ kind:"Heavy equipment", model:"2012 Ford F-450 bucket truck", unit:"SV-0077", vin:"1FDUF4GY5CED30418", plate:"", odo:"188,400 mi (last record)", runs:"No", cond:"Poor", wrong:"doesn't start, idle 14 months", repair:"Unknown", use:"Never", keys:"Lost", inside:"No, locked", reg:"Couldn't get inside", owner:"Acme Inc.", bought:"2012", need:"Could give it up", service:"2023", lights:"Can't check", moved:"Yes" },
       flags:{ keys:["med", "Keys lost — can't get the paperwork out"], reg:["med", "Not reachable. Title is on file with Acme Inc. (owned outright)"], inside:["med", "Nobody can get inside — a site visit would be wasted"] },
       missing:["Odometer", "Registration", "Passenger side", "Rear"],
@@ -477,7 +477,7 @@ const DATA = {
     "Repair-shop quotes from the 'repair needed' answers",
     "Older vs new: agree the age limits with PC managers, then flag vehicles outside them",
     "Bulk import of existing paper / Excel asset lists",
-    "Offline form for locations with no signal (Yosemite backcountry)",
+    "Offline form for locations with no signal (remote sites)",
   ],
 };
 // ===== END SAMPLE DATA =====
@@ -840,7 +840,7 @@ function getSecondQuote(c) {
   }, RM ? 0 : 1500);
 }
 
-// Engineer handoff: turns the prototype into a spec (what Proaction does after a demo is won)
+// Engineer handoff: turns the prototype into a spec
 function buildSpec() {
   // customer rules the agent applied (skip mode/undo notes and per-amount ladder lines — the ladder is listed once)
   const rules = [...new Set(DATA.cases.map((c) => c.rule).filter((r) => r && !/^(Undone|Autopilot|Ask-me-first|Low confidence)/.test(r) && !(TIERS.length && !DATA.policy)))];
@@ -882,7 +882,7 @@ Four core objects: Form → FormSubmission → Workflow → Asset
 ## Numbers the demo promises
 ${(DATA.impact || []).map((m) => `- ${m.metric}: ${m.before} → ${m.after}`).join("\n") || "- (add DATA.impact)"}
 
-## Deferred (agreed with the customer)
+## Deferred
 ${DATA.deferred.map((d) => "- " + d).join("\n")}
 
 ## Sample data
@@ -1165,7 +1165,7 @@ S.selected = visible()[0]?.id;
 render();
 const formLink = () => { if (location.hash === "#form" && !document.querySelector(".phone")) openForm(true); };
 addEventListener("hashchange", formLink); formLink();
-log("System", "Demo loaded with sample data · refresh resets");
+log("System", "Demo loaded with invented sample data · refresh resets");
 // Follow-up clock: anything already past its promised reply time gets one automatic nudge shortly after load
 setTimeout(() => DATA.cases.filter((c) => hasClock(c) && overdue(c) && !c.nudges).forEach((c) => nudge(c, true)), 1500);
 </script>
